@@ -170,7 +170,7 @@ export function HeroCarousel({
                 alt={video.title}
                 fetchPriority={index === 0 ? 'high' : 'low'}
                 loading={index === 0 ? 'eager' : 'lazy'}
-                className="w-full h-full object-cover object-center scale-[1.03]"
+                className="absolute inset-0 w-full h-full object-cover object-center scale-[1.03]"
               />
 
               {/* Rich dark charcoal & crimson ambient cinema scrims */}

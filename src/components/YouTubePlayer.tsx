@@ -469,8 +469,15 @@ export function YouTubePlayer({
           )}
 
           {/* Slim crimson progress bar at bottom edge for vertical Shorts */}
-          {vertical && duration > 0 && (
-            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1 bg-white/20 z-20">
+          {vertical && (
+            <div
+              role="progressbar"
+              aria-label="Short playback progress"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={Math.round(progressPct)}
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-1.5 bg-white/25 z-20"
+            >
               <div
                 className="h-full brand-gradient transition-[width] duration-300"
                 style={{ width: `${progressPct}%` }}

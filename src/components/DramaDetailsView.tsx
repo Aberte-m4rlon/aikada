@@ -46,11 +46,11 @@ export function DramaDetailsView({
   const [synopsisExpanded, setSynopsisExpanded] = useState(false);
 
   useEffect(() => {
+    setSynopsisExpanded(false);
     setLiveVideo(video);
     setEpisodes([]);
     setRelated(relatedFallback.filter((v) => v.id !== video.id).slice(0, 10));
     setLoadingEpisodes(true);
-    setSynopsisExpanded(false);
 
     const controller = new AbortController();
     getVideoDetail(video.id, video.categorySlug, video.provider, controller.signal)
@@ -67,7 +67,8 @@ export function DramaDetailsView({
       .finally(() => setLoadingEpisodes(false));
 
     return () => controller.abort();
-  }, [video, relatedFallback]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [video.id, video.categorySlug, video.provider]);
 
   const saved = isFavorite(liveVideo.id);
   const progress = getProgress(liveVideo.id);

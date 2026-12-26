@@ -113,7 +113,14 @@ export function VideoPlayer({
         </button>
       )}
       {vertical && (
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1 bg-white/20 z-20">
+        <div
+          role="progressbar"
+          aria-label="Short playback progress"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.round(pct)}
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-1.5 bg-white/25 z-20"
+        >
           <div className="h-full brand-gradient" style={{ width: `${pct}%` }} />
         </div>
       )}
