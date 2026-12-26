@@ -1,0 +1,109 @@
+export function formatViewCount(count: number | null | undefined): string {
+  if (count === null || count === undefined || Number.isNaN(count)) return '';
+  if (count >= 1_000_000_000) return `${(count / 1_000_000_000).toFixed(1).replace(/\.0$/, '')}B views`;
+  if (count >= 1_000_000) return `${(count / 1_000_000).toFixed(1).replace(/\.0$/, '')}M views`;
+  if (count >= 1_000) return `${(count / 1_000).toFixed(1).replace(/\.0$/, '')}K views`;
+  return `${count.toLocaleString()} views`;
+}
+
+export function formatCompactNumber(count: number | null | undefined): string {
+  if (count === null || count === undefined || Number.isNaN(count)) return '0';
+  if (count >= 1_000_000) return `${(count / 1_000_000).toFixed(1).replace(/\.0$/, '')}M`;
+  if (count >= 1_000) return `${(count / 1_000).toFixed(1).replace(/\.0$/, '')}K`;
+  return String(count);
+}
+
+export function formatRelativeDate(isoDate: string): string {
+  const time = new Date(isoDate).getTime();
+  if (Number.isNaN(time)) return '';
+  const diffSec = Math.floor((Date.now() - time) / 1000);
+  if (diffSec < 60) return 'Just now';
+  if (diffSec < 3600) {
+    const m = Math.floor(diffSec / 60);
+    return `${m} ${m === 1 ? 'min' : 'mins'} ago`;
+  }
+  if (diffSec < 86400) {
+    const h = Math.floor(diffSec / 3600);
+    return `${h} ${h === 1 ? 'hr' : 'hrs'} ago`;
+  }
+  if (diffSec < 604800) {
+    const d = Math.floor(diffSec / 86400);
+    return `${d} ${d === 1 ? 'day' : 'days'} ago`;
+  }
+  if (diffSec < 2592000) {
+    const w = Math.floor(diffSec / 604800);
+    return `${w} ${w === 1 ? 'wk' : 'wks'} ago`;
+  }
+  if (diffSec < 31536000) {
+    const mo = Math.floor(diffSec / 2592000);
+    return `${mo} ${mo === 1 ? 'mo' : 'mos'} ago`;
+  }
+  const y = Math.floor(diffSec / 31536000);
+  return `${y} ${y === 1 ? 'yr' : 'yrs'} ago`;
+}
+
+export function formatExactDate(isoDate: string): string {
+  const date = new Date(isoDate);
+  if (Number.isNaN(date.getTime())) return '';
+  return date.toLocaleDateString('en-US', {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+  });
+}
+
+export function formatDurationSeconds(sec: number): string {
+  const s = Math.max(0, Math.floor(sec));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const rem = s % 60;
+  if (h > 0) {
+    return `${h}:${String(m).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
+  }
+  return `${m}:${String(rem).padStart(2, '0')}`;
+}
+
+export function extractYouTubeVideoId(input: string): string | null {
+  const trimmed = input.trim();
+  if (/^[a-zA-Z0-9_-]{11}$/.test(trimmed)) return trimmed;
+  try {
+    const url = new URL(trimmed);
+    if (url.hostname.includes('youtu.be')) {
+      const id = url.pathname.replace('/', '').slice(0, 11);
+      return /^[a-zA-Z0-9_-]{11}$/.test(id) ? id : null;
+    }
+    const v = url.searchParams.get('v');
+    if (v && /^[a-zA-Z0-9_-]{11}$/.test(v)) return v;
+    const match = url.pathname.match(/\/(?:embed|shorts|live)\/([a-zA-Z0-9_-]{11})/);
+    if (match) return match[1];
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+export function initClosedByFallback() {
+  if (typeof window === 'undefined') return;
+  if ('closedBy' in HTMLDialogElement.prototype) return;
+
+  const isOutside = (e: PointerEvent, dialog: HTMLDialogElement) => {
+    const r = dialog.getBoundingClientRect();
+    return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+  };
+
+  let pressedDialog: HTMLDialogElement | null = null;
+  document.addEventListener('pointerdown', (e) => {
+    const target = e.target;
+    if (target instanceof HTMLDialogElement && target.getAttribute('closedby') === 'any' && target.open) {
+      pressedDialog = isOutside(e, target) ? target : null;
+    } else {
+      pressedDialog = null;
+    }
+  });
+  document.addEventListener('pointerup', (e) => {
+    if (pressedDialog && pressedDialog.open && isOutside(e, pressedDialog)) {
+      pressedDialog.close();
+    }
+    pressedDialog = null;
+  });
+}
