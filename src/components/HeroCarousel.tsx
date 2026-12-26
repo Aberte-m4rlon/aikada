@@ -199,7 +199,7 @@ export function HeroCarousel({ videos, onPlay, loading = false }: HeroCarouselPr
                   )}
                 </div>
 
-                <h2 className="font-display font-extrabold text-xl sm:text-3xl lg:text-[2.2rem] text-white leading-[1.13] line-clamp-2 drop-shadow">
+                <h2 className="font-display font-extrabold text-xl sm:text-3xl lg:text-[2.2rem] text-white leading-[1.22] sm:leading-[1.15] pb-0.5 line-clamp-2 drop-shadow">
                   {video.title}
                 </h2>
 

@@ -46,6 +46,8 @@ const HARD_NEGATIVE_PATTERNS: RegExp[] = [
   /\bmeditation\b/i,
   /\bambient sound\b/i,
   /\btutorials?\b/i,
+  /\bpaano\s+(?:gumawa|mag[-\s]?\w+|gawin)\b/i,
+  /\bgumawa\s+ng\s+ai\b/i,
   /\bhow to (?:make|create|generate|build|use|edit|prompt)\b/i,
   /\bmaking a\b.*\bfrom scratch\b/i,
   /\bfrom scratch\b/i,
