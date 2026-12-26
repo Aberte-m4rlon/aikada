@@ -45,6 +45,7 @@ export interface VideoItem {
   aiLabel: string;
   relevanceScore: number;
   episodeNumber?: number | null;
+  episodeCount?: number | null;
   seriesKey?: string | null;
   attribution: VideoAttribution;
   source: VideoProviderName;
@@ -114,6 +115,10 @@ export interface HomeFeedResponse {
   settings: AppSettings;
   categories: CategoryConfig[];
   featured: VideoItem[];
+  trending: VideoItem[];
+  popularThisWeek: VideoItem[];
+  newReleases: VideoItem[];
+  recentlyAdded: VideoItem[];
   sections: HomeFeedSection[];
   latestEpisodes: VideoItem[];
   miniMovies: VideoItem[];

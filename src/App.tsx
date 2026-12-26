@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { AlertCircle, Clock, Film, ShieldCheck, Sparkles, Youtube } from 'lucide-react';
+import { AlertCircle, Clock, ShieldCheck, Youtube } from 'lucide-react';
 import { AdminSettingsView } from './components/AdminSettingsView';
 import { AuthDialog } from './components/AuthDialog';
 import { CategoryPills } from './components/CategoryPills';
 import { DesktopSidebar } from './components/DesktopSidebar';
+import { DramaDetailsView } from './components/DramaDetailsView';
 import { ExploreView } from './components/ExploreView';
 import { HeroCarousel } from './components/HeroCarousel';
 import { LibraryViews } from './components/LibraryViews';
@@ -13,7 +14,6 @@ import { PwaInstallDialog } from './components/PwaInstallDialog';
 import { ShortsFeed } from './components/ShortsFeed';
 import { ToastContainer } from './components/ToastContainer';
 import { TopHeader } from './components/TopHeader';
-import { VideoCard } from './components/VideoCard';
 import { VideoRow } from './components/VideoRow';
 import { WatchDialog } from './components/WatchDialog';
 import { useApp } from './context/AppContext';
@@ -52,6 +52,7 @@ export default function App() {
   const pwa = usePwaInstall();
 
   const [activeView, setActiveView] = useState<AppView>(readInitialView);
+  const [previousView, setPreviousView] = useState<AppView>('home');
   const [selectedHomeCategory, setSelectedHomeCategory] = useState<string>('all');
 
   // Home feed state
@@ -60,7 +61,7 @@ export default function App() {
   const [homeError, setHomeError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
-  // Explore / Search state (3-provider + orientation + pagination)
+  // Discover state
   const [searchInput, setSearchInput] = useState('');
   const [exploreQuery, setExploreQuery] = useState('');
   const [exploreCategory, setExploreCategory] = useState('all');
@@ -82,27 +83,29 @@ export default function App() {
   const [exploreCached, setExploreCached] = useState(false);
   const [exploreProviderStatus, setExploreProviderStatus] = useState<ProviderStatusMap | null>(null);
 
-  // Shorts / Reels state
+  // Shorts state
   const [shortsVideos, setShortsVideos] = useState<VideoItem[]>([]);
   const [shortsLoading, setShortsLoading] = useState(false);
 
-  // Active Watch full-length movie/series dialog
+  // Drama Details page & Video Player modal
+  const [detailsVideo, setDetailsVideo] = useState<VideoItem | null>(null);
   const [activeVideo, setActiveVideo] = useState<VideoItem | null>(null);
 
   useEffect(() => {
     const titles: Record<AppView, string> = {
-      home: 'AIKADA — AI Stories. Endless Entertainment.',
-      explore: 'Explore AI Dramas | AIKADA',
-      shorts: 'AI Reels & Shorts | AIKADA',
+      home: 'AIKADA — AI Drama Streaming',
+      explore: 'Discover AI Dramas | AIKADA',
+      shorts: 'Shorts | AIKADA',
       movies: 'AI Mini Movies | AIKADA',
+      details: detailsVideo ? `${detailsVideo.title} | AIKADA` : 'Drama Details | AIKADA',
       library: 'Your Library | AIKADA',
       history: 'Watch History | AIKADA',
-      favorites: 'Favorites | AIKADA',
+      favorites: 'Saved Dramas | AIKADA',
       profile: 'Profile & Preferences | AIKADA',
-      admin: 'Admin Settings | AIKADA',
+      admin: 'Admin Dashboard | AIKADA',
     };
     document.title = titles[activeView];
-  }, [activeView]);
+  }, [activeView, detailsVideo]);
 
   const loadHome = useCallback(
     async (forceRefresh = false) => {
@@ -114,7 +117,7 @@ export default function App() {
         const data = await getHomeFeed(forceRefresh);
         setHomeData(data);
         if (data.shorts?.length) setShortsVideos(data.shorts);
-        if (forceRefresh) pushToast('AI drama feed refreshed!', 'success');
+        if (forceRefresh) pushToast('AI drama catalog refreshed!', 'success');
       } catch (err) {
         setHomeError((err as Error)?.message || 'Unable to load AI dramas right now.');
       } finally {
@@ -241,6 +244,16 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
+  const handleOpenDetails = useCallback(
+    (video: VideoItem) => {
+      if (activeView !== 'details') setPreviousView(activeView);
+      setDetailsVideo(video);
+      setActiveView('details');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    [activeView]
+  );
+
   const handleSearchSubmit = useCallback(
     (q: string) => {
       const trimmed = q.trim();
@@ -254,13 +267,19 @@ export default function App() {
   );
 
   const handleOpenCategoryInExplore = useCallback(
-    (slug: string, orientation: 'all' | 'vertical' | 'horizontal' = 'all') => {
+    (
+      slug: string,
+      opts?: { order?: 'relevance' | 'date' | 'viewCount'; orientation?: 'all' | 'vertical' | 'horizontal' }
+    ) => {
+      const order = opts?.order ?? 'relevance';
+      const orientation = opts?.orientation ?? 'all';
       setExploreQuery('');
       setSearchInput('');
       setExploreCategory(slug);
+      setExploreOrder(order);
       setExploreOrientation(orientation);
       setActiveView('explore');
-      void runExplore({ category: slug, q: '', orientation, page: 1 });
+      void runExplore({ category: slug, q: '', order, orientation, page: 1 });
     },
     [runExplore]
   );
@@ -294,7 +313,7 @@ export default function App() {
     return [...allDiscovered]
       .filter((v) => !watchedSet.has(v.id))
       .sort((a, b) => (scores.get(b.categorySlug) || 0) - (scores.get(a.categorySlug) || 0))
-      .slice(0, 8);
+      .slice(0, 12);
   }, [allDiscovered, favorites, history, preferences.preferred_categories]);
 
   const continueWatchingVideos = useMemo(
@@ -305,7 +324,7 @@ export default function App() {
             h.progressSeconds > 5 &&
             (h.durationSeconds === 0 || h.progressSeconds < h.durationSeconds - 20)
         )
-        .slice(0, 4)
+        .slice(0, 10)
         .map((h) => h.video),
     [history]
   );
@@ -321,29 +340,30 @@ export default function App() {
   );
 
   const relatedFallback = useMemo(() => {
-    if (!activeVideo) return [];
+    const target = activeVideo || detailsVideo;
+    if (!target) return [];
     const sameCat = allDiscovered.filter(
-      (v) => v.categorySlug === activeVideo.categorySlug && v.id !== activeVideo.id
+      (v) => v.categorySlug === target.categorySlug && v.id !== target.id
     );
     const others = allDiscovered.filter(
-      (v) => v.categorySlug !== activeVideo.categorySlug && v.id !== activeVideo.id
+      (v) => v.categorySlug !== target.categorySlug && v.id !== target.id
     );
     return [...sameCat, ...others].slice(0, 10);
-  }, [activeVideo, allDiscovered]);
+  }, [activeVideo, detailsVideo, allDiscovered]);
 
   const categories = homeData?.categories || [];
-  const trendingSection = homeData?.sections.find((s) => s.category.slug === 'trending-dramas');
-  const pinoySection = homeData?.sections.find((s) => s.category.slug === 'pinoy-drama');
-  const otherSections = (homeData?.sections || []).filter((s) =>
+  const trendingList = homeData?.trending || [];
+  const popularThisWeek = homeData?.popularThisWeek || [];
+  const newReleases = homeData?.newReleases || homeData?.latest || [];
+  const recentlyAdded = homeData?.recentlyAdded || [];
+  const genreSections = (homeData?.sections || []).filter((s) =>
     selectedHomeCategory === 'all'
-      ? s.category.slug !== 'trending-dramas' &&
-        s.category.slug !== 'pinoy-drama' &&
-        s.category.slug !== 'ai-mini-movies'
+      ? s.category.slug !== 'trending-dramas'
       : s.category.slug === selectedHomeCategory
   );
 
   return (
-    <div className="min-h-dvh bg-[#05060A] aikada-ambient text-white">
+    <div className="min-h-dvh bg-[#09090C] aikada-ambient text-white">
       <a href="#main-content" className="skip-link visually-hidden">
         Skip to main content
       </a>
@@ -371,15 +391,15 @@ export default function App() {
             else void loadHome(true);
           }}
           isRefreshing={refreshing || exploreLoading || shortsLoading}
-          latestVideos={homeData?.latestEpisodes || []}
-          onPlayVideo={setActiveVideo}
+          latestVideos={newReleases}
+          onPlayVideo={handleOpenDetails}
           notice={homeData?.notice}
         />
 
         <main
           id="main-content"
           tabIndex={-1}
-          className={`flex-1 w-full max-w-[1440px] mx-auto ${
+          className={`flex-1 w-full max-w-[1460px] mx-auto ${
             activeView === 'shorts'
               ? 'px-0 sm:px-4 lg:px-7 py-2 sm:py-3 pb-16 lg:pb-4'
               : 'px-4 lg:px-7 py-5 lg:py-6 pb-24 lg:pb-12'
@@ -387,29 +407,9 @@ export default function App() {
         >
           {activeView === 'home' && (
             <div className="space-y-8 lg:space-y-10">
-              <h1 className="visually-hidden">AIKADA — AI Stories. Endless Entertainment.</h1>
+              <h1 className="visually-hidden">AIKADA — AI Drama Streaming Platform</h1>
 
-              {/* Mobile segmented switcher: For You vs Reels */}
-              <div className="flex lg:hidden items-center justify-center">
-                <div className="inline-flex p-1 rounded-full bg-[#111520] border border-white/[0.08]">
-                  <button
-                    type="button"
-                    onClick={() => handleNavigate('home')}
-                    className="px-5 py-1.5 rounded-full brand-gradient text-xs font-bold text-white cursor-pointer"
-                  >
-                    For You
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleNavigate('shorts')}
-                    className="px-5 py-1.5 rounded-full text-xs font-semibold text-slate-300 hover:text-white cursor-pointer"
-                  >
-                    Reels
-                  </button>
-                </div>
-              </div>
-
-              {/* Category Filter Pills */}
+              {/* Genre Quick Filter Pills */}
               <CategoryPills
                 categories={categories}
                 selectedSlug={selectedHomeCategory}
@@ -434,22 +434,25 @@ export default function App() {
                 </div>
               )}
 
-              {/* Large Featured AI Drama Hero */}
+              {/* Featured Drama Hero Banner */}
               {selectedHomeCategory === 'all' && (
                 <HeroCarousel
                   videos={homeData?.featured || []}
                   onPlay={setActiveVideo}
+                  onOpenDetails={handleOpenDetails}
                   loading={homeLoading}
                 />
               )}
 
-              {/* Continue Watching */}
+              {/* Continue Watching (Landscape progress cards) */}
               {selectedHomeCategory === 'all' && continueWatchingVideos.length > 0 && (
                 <VideoRow
                   title="Continue Watching"
                   icon="clock"
+                  variant="landscape"
                   videos={continueWatchingVideos}
                   onPlay={setActiveVideo}
+                  onOpenDetails={handleOpenDetails}
                   onSeeAll={() => handleNavigate('history')}
                   getProgressPercent={getProgressPercent}
                 />
@@ -459,164 +462,136 @@ export default function App() {
               {homeLoading && !homeData && (
                 <div className="space-y-8">
                   <VideoRow title="Trending AI Dramas" icon="flame" videos={[]} onPlay={setActiveVideo} loading />
-                  <VideoRow title="Popular Pinoy Dramas" icon="clapperboard" videos={[]} onPlay={setActiveVideo} loading />
+                  <VideoRow title="Popular This Week" icon="sparkles" videos={[]} onPlay={setActiveVideo} loading />
                 </div>
               )}
 
-              {/* Trending AI Dramas */}
-              {selectedHomeCategory === 'all' && (trendingSection?.videos.length || 0) > 0 && (
+              {/* Trending AI Dramas (Ranked #1–#10 poster shelf) */}
+              {selectedHomeCategory === 'all' && trendingList.length > 0 && (
                 <VideoRow
                   title="Trending AI Dramas"
+                  subtitle="Top ranked verified AI dramas right now"
                   icon="flame"
-                  videos={trendingSection?.videos || []}
+                  ranked
+                  videos={trendingList}
                   onPlay={setActiveVideo}
-                  onSeeAll={() => handleOpenCategoryInExplore('trending-dramas')}
-                  limit={4}
+                  onOpenDetails={handleOpenDetails}
+                  onSeeAll={() => handleOpenCategoryInExplore('trending-dramas', { order: 'viewCount' })}
                   getProgressPercent={getProgressPercent}
                 />
               )}
 
-              {/* Popular Pinoy Dramas (Spotlight layout) */}
-              {selectedHomeCategory === 'all' && (pinoySection?.videos.length || 0) > 0 && (
+              {/* Popular This Week */}
+              {selectedHomeCategory === 'all' && popularThisWeek.length > 0 && (
                 <VideoRow
-                  title="Popular Pinoy Dramas"
+                  title="Popular This Week"
                   icon="clapperboard"
-                  videos={pinoySection?.videos || []}
+                  videos={popularThisWeek}
                   onPlay={setActiveVideo}
-                  onSeeAll={() => handleOpenCategoryInExplore('pinoy-drama')}
-                  spotlight
-                  limit={4}
+                  onOpenDetails={handleOpenDetails}
+                  onSeeAll={() => handleOpenCategoryInExplore('all', { order: 'viewCount' })}
                   getProgressPercent={getProgressPercent}
                 />
               )}
 
-              {/* Latest Episodes */}
-              {selectedHomeCategory === 'all' && (homeData?.latestEpisodes?.length || 0) > 0 && (
+              {/* New Releases */}
+              {selectedHomeCategory === 'all' && newReleases.length > 0 && (
                 <VideoRow
-                  title="Latest Episodes"
+                  title="New Releases"
                   icon="tv"
-                  videos={homeData?.latestEpisodes || []}
+                  videos={newReleases}
                   onPlay={setActiveVideo}
-                  onSeeAll={() => {
-                    setExploreOrder('date');
-                    handleOpenCategoryInExplore('all');
-                  }}
-                  limit={4}
+                  onOpenDetails={handleOpenDetails}
+                  onSeeAll={() => handleOpenCategoryInExplore('all', { order: 'date' })}
                   getProgressPercent={getProgressPercent}
                 />
               )}
 
-              {/* AI Mini Movies (Horizontal 16:9 Cinema Showcase) */}
-              {selectedHomeCategory === 'all' && (homeData?.miniMovies?.length || 0) > 0 && (
+              {/* Recommended For You */}
+              {selectedHomeCategory === 'all' && recommendedVideos.length > 0 && (
                 <VideoRow
-                  title="AI Mini Movies"
-                  icon="film"
-                  videos={homeData?.miniMovies || []}
+                  title="Recommended For You"
+                  icon="sparkles"
+                  videos={recommendedVideos}
                   onPlay={setActiveVideo}
-                  onSeeAll={() => handleNavigate('movies')}
-                  limit={4}
+                  onOpenDetails={handleOpenDetails}
+                  onSeeAll={() => handleNavigate('explore')}
                   getProgressPercent={getProgressPercent}
                 />
               )}
 
-              {/* Strict AI Drama Genre Rows (only non-empty categories render!) */}
-              {otherSections.map((sec) => (
+              {/* Recently Added */}
+              {selectedHomeCategory === 'all' && recentlyAdded.length > 0 && (
+                <VideoRow
+                  title="Recently Added"
+                  icon="clock"
+                  videos={recentlyAdded}
+                  onPlay={setActiveVideo}
+                  onOpenDetails={handleOpenDetails}
+                  onSeeAll={() => handleOpenCategoryInExplore('all', { order: 'date' })}
+                  getProgressPercent={getProgressPercent}
+                />
+              )}
+
+              {/* Horizontal Genre Drama Collections (Pinoy Drama, Revenge, Romance, Comedy, Horror, Roblox Story Drama, AI Mini Movies, Mystery) */}
+              {genreSections.map((sec) => (
                 <VideoRow
                   key={sec.category.slug}
                   title={sec.category.name}
+                  subtitle={sec.category.description}
                   icon={sec.category.icon}
                   videos={sec.videos}
                   onPlay={setActiveVideo}
+                  onOpenDetails={handleOpenDetails}
                   onSeeAll={() => handleOpenCategoryInExplore(sec.category.slug)}
-                  limit={selectedHomeCategory === 'all' ? 4 : 12}
                   getProgressPercent={getProgressPercent}
                 />
               ))}
 
-              {/* Empty state when strict relevance yields zero results */}
+              {/* Empty state if strict relevance returns zero dramas */}
               {!homeLoading && allDiscovered.length === 0 && (
-                <div className="rounded-3xl bg-[#0E111A] border border-white/[0.08] py-16 px-6 text-center max-w-2xl mx-auto">
-                  <ShieldCheck className="mx-auto w-10 h-10 text-[#C4B5FD] mb-3" />
+                <div className="rounded-3xl bg-[#111218] border border-white/[0.08] py-16 px-6 text-center max-w-2xl mx-auto">
+                  <ShieldCheck className="mx-auto w-10 h-10 text-[#FB7185] mb-3" />
                   <h2 className="font-display font-bold text-xl text-white">
                     No Verified AI Dramas Available Right Now
                   </h2>
-                  <p className="mt-2 text-sm text-slate-400">
+                  <p className="mt-2 text-sm text-zinc-400">
                     {homeError ||
-                      'We strictly block unrelated clips, stock footage, and tutorials. Please try refreshing to check for newly verified AI dramas.'}
+                      'Unrelated clips, stock footage, and tutorials are strictly excluded. Try refreshing shortly.'}
                   </p>
                   <button
                     type="button"
                     onClick={() => void loadHome(true)}
                     className="mt-5 px-6 py-2.5 rounded-full brand-gradient text-white text-sm font-bold cursor-pointer"
                   >
-                    Refresh AI Dramas
+                    Refresh Dramas
                   </button>
                 </div>
               )}
 
-              {/* Strict Attribution & Source Footer */}
-              <footer className="pt-8 border-t border-white/[0.06] flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs text-slate-400">
+              <footer className="pt-8 border-t border-white/[0.06] flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs text-zinc-400">
                 <div className="flex items-center gap-2">
-                  <Youtube className="w-4 h-4 text-rose-400 shrink-0" aria-hidden="true" />
+                  <Youtube className="w-4 h-4 text-[#E50914] shrink-0" aria-hidden="true" />
                   <span>
-                    Unified discovery via YouTube Data API v3, Pexels Video API, and Pixabay Video API with strict AI drama relevance filtering. No uploads or rehosted streams.
+                    AIKADA streams verified AI dramas via YouTube Data API v3, Pexels Video API, and Pixabay Video API with full creator attribution.
                   </span>
                 </div>
-                <div className="flex items-center gap-3 shrink-0">
-                  {homeData?.filteredOutTotal ? (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#8B5CF6]/15 text-[#D8B4FE] font-semibold">
-                      <Sparkles className="w-3 h-3" />
-                      {homeData.filteredOutTotal} unrelated filtered
-                    </span>
-                  ) : (
-                    <span className="inline-flex items-center gap-1">
-                      <Clock className="w-3.5 h-3.5" aria-hidden="true" />
-                      AI Stories. Endless Entertainment.
-                    </span>
-                  )}
-                </div>
+                <span className="inline-flex items-center gap-1 shrink-0">
+                  <Clock className="w-3.5 h-3.5" aria-hidden="true" />
+                  AI Stories. Endless Entertainment.
+                </span>
               </footer>
             </div>
           )}
 
-          {activeView === 'movies' && (
-            <div className="space-y-6">
-              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-                <div>
-                  <h1 className="flex items-center gap-2.5 font-display font-extrabold text-2xl sm:text-3xl text-white">
-                    <Film className="w-7 h-7 text-[#8B5CF6]" aria-hidden="true" />
-                    AI Mini Movies (16:9)
-                  </h1>
-                  <p className="mt-1 text-xs sm:text-sm text-slate-400">
-                    Dedicated horizontal full-length AI drama movies and short films with episode navigation and theater playback.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => handleOpenCategoryInExplore('ai-mini-movies', 'horizontal')}
-                  className="w-fit px-4 py-2 rounded-full bg-[#141926] border border-white/10 text-xs font-bold text-white hover:bg-[#1E263B] cursor-pointer"
-                >
-                  Filter & Search Movies
-                </button>
-              </div>
-              {(homeData?.miniMovies || []).length === 0 ? (
-                <div className="rounded-3xl bg-[#0E111A] border border-white/[0.08] py-16 px-6 text-center">
-                  <Film className="mx-auto w-9 h-9 text-slate-500 mb-3" />
-                  <p className="font-display font-bold text-white">No AI Mini Movies loaded yet</p>
-                </div>
-              ) : (
-                <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4">
-                  {(homeData?.miniMovies || []).map((movie) => (
-                    <VideoCard
-                      key={movie.id}
-                      video={movie}
-                      onPlay={setActiveVideo}
-                      progressPercent={getProgressPercent(movie.id)}
-                    />
-                  ))}
-                </div>
-              )}
-            </div>
+          {activeView === 'details' && detailsVideo && (
+            <DramaDetailsView
+              video={detailsVideo}
+              relatedFallback={relatedFallback}
+              onBack={() => handleNavigate(previousView === 'details' ? 'home' : previousView)}
+              onPlay={setActiveVideo}
+              onOpenDetails={handleOpenDetails}
+            />
           )}
 
           {activeView === 'explore' && (
@@ -668,6 +643,7 @@ export default function App() {
               providerStatus={exploreProviderStatus || homeData?.providerStatus}
               onRetry={() => void runExplore({ refresh: true, page: 1 })}
               onPlay={setActiveVideo}
+              onOpenDetails={handleOpenDetails}
               getProgressPercent={getProgressPercent}
             />
           )}
@@ -678,6 +654,7 @@ export default function App() {
               loading={shortsLoading}
               onRefresh={() => void loadShorts(true)}
               onOpenWatch={setActiveVideo}
+              onOpenDetails={handleOpenDetails}
             />
           )}
 
@@ -688,6 +665,7 @@ export default function App() {
               mode={activeView}
               recommendedVideos={recommendedVideos}
               onPlay={setActiveVideo}
+              onOpenDetails={handleOpenDetails}
               onExplore={() => handleNavigate('explore')}
             />
           )}
@@ -717,6 +695,7 @@ export default function App() {
         relatedFallback={relatedFallback}
         onClose={() => setActiveVideo(null)}
         onSelectVideo={(next) => setActiveVideo(next)}
+        onOpenDetails={handleOpenDetails}
       />
       <AuthDialog />
       <PwaInstallDialog open={pwa.showHelp} onClose={() => pwa.setShowHelp(false)} />

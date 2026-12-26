@@ -4,12 +4,18 @@ export interface YTPlayerInstance {
   destroy: () => void;
   getCurrentTime: () => number;
   getDuration: () => number;
+  getPlayerState?: () => number;
+  getVolume?: () => number;
+  setVolume?: (volume: number) => void;
   pauseVideo: () => void;
   playVideo: () => void;
   mute: () => void;
   unMute: () => void;
   isMuted: () => boolean;
   seekTo: (seconds: number, allowSeekAhead?: boolean) => void;
+  loadModule?: (module: string) => void;
+  unloadModule?: (module: string) => void;
+  setOption?: (module: string, option: string, value: unknown) => void;
   getIframe: () => HTMLIFrameElement;
 }
 

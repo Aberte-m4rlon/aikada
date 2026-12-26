@@ -300,12 +300,12 @@ export function AdminSettingsView({ onConfigChanged, discoveredPool }: AdminSett
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="flex items-center gap-2.5 font-display font-extrabold text-2xl sm:text-3xl text-white">
-            <ShieldCheck className="w-7 h-7 text-[#EC4899]" aria-hidden="true" />
+            <ShieldCheck className="w-7 h-7 text-[#F43F5E]" aria-hidden="true" />
             Admin Discovery Settings
           </h1>
-          <p className="mt-1 text-xs sm:text-sm text-slate-400">
+          <p className="mt-1 text-xs sm:text-sm text-zinc-400">
             Manage YouTube search keywords, categories, featured hero videos, and cache settings.{' '}
-            <strong className="text-slate-200">No video hosting or uploads.</strong>
+            <strong className="text-zinc-200">No video hosting or uploads.</strong>
           </p>
         </div>
         <span className="w-fit inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-[11px] font-bold text-emerald-300">
@@ -315,12 +315,12 @@ export function AdminSettingsView({ onConfigChanged, discoveredPool }: AdminSett
 
       {/* Role / Auth Banner */}
       {!user ? (
-        <div className="rounded-3xl bg-[#171D28] border border-[#8B5CF6]/30 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="rounded-3xl bg-[#181A22] border border-[#E50914]/30 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-start gap-3">
-            <Lock className="w-5 h-5 text-[#A78BFA] shrink-0 mt-0.5" />
+            <Lock className="w-5 h-5 text-[#FB7185] shrink-0 mt-0.5" />
             <div>
               <p className="font-display font-bold text-sm text-white">Sign in to edit configuration</p>
-              <p className="text-xs text-slate-400 mt-0.5">
+              <p className="text-xs text-zinc-400 mt-0.5">
                 Viewing current discovery keywords and API health in read-only mode.
               </p>
             </div>
@@ -334,10 +334,10 @@ export function AdminSettingsView({ onConfigChanged, discoveredPool }: AdminSett
           </button>
         </div>
       ) : !isAdmin && !hasAnyAdmin ? (
-        <div className="rounded-3xl bg-gradient-to-r from-[#8B5CF6]/20 to-[#EC4899]/15 border border-[#8B5CF6]/40 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="rounded-3xl bg-gradient-to-r from-[#E50914]/20 to-[#F97316]/15 border border-[#E50914]/40 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <p className="font-display font-bold text-sm text-white">No administrator assigned yet</p>
-            <p className="text-xs text-slate-300 mt-0.5">
+            <p className="text-xs text-zinc-300 mt-0.5">
               Claim initial admin access for your account to manage categories, featured hero stories, and settings.
             </p>
           </div>
@@ -373,7 +373,7 @@ export function AdminSettingsView({ onConfigChanged, discoveredPool }: AdminSett
             className={`shrink-0 px-4 py-2 rounded-full text-xs sm:text-sm font-semibold transition cursor-pointer ${
               tab === t.id
                 ? 'brand-gradient text-white brand-glow'
-                : 'bg-[#171D28] text-slate-300 border border-white/[0.08] hover:text-white'
+                : 'bg-[#181A22] text-zinc-300 border border-white/[0.08] hover:text-white'
             }`}
           >
             {t.label}
@@ -382,18 +382,18 @@ export function AdminSettingsView({ onConfigChanged, discoveredPool }: AdminSett
       </div>
 
       {loading ? (
-        <div className="flex items-center justify-center py-16 text-slate-400 gap-2">
-          <Loader2 className="w-5 h-5 animate-spin text-[#A78BFA]" /> Loading settings...
+        <div className="flex items-center justify-center py-16 text-zinc-400 gap-2">
+          <Loader2 className="w-5 h-5 animate-spin text-[#F43F5E]" /> Loading settings...
         </div>
       ) : tab === 'categories' ? (
         <div className="space-y-5">
           {isAdmin && (
             <form
               onSubmit={handleAddCategory}
-              className="rounded-3xl bg-[#111622] border border-white/[0.08] p-5 space-y-3"
+              className="rounded-3xl bg-[#111218] border border-white/[0.08] p-5 space-y-3"
             >
               <h2 className="font-display font-bold text-base text-white flex items-center gap-2">
-                <Plus className="w-4 h-4 text-[#A78BFA]" /> Add Discovery Category
+                <Plus className="w-4 h-4 text-[#FB7185]" /> Add Discovery Category
               </h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                 <input
@@ -402,14 +402,14 @@ export function AdminSettingsView({ onConfigChanged, discoveredPool }: AdminSett
                   value={newCatName}
                   onChange={(e) => setNewCatName(e.target.value)}
                   placeholder="Category Name (e.g. Sci-Fi)"
-                  className="h-10 px-3 rounded-xl bg-[#171D28] border border-white/10 text-xs sm:text-sm text-white"
+                  className="h-10 px-3 rounded-xl bg-[#181A22] border border-white/10 text-xs sm:text-sm text-white"
                 />
                 <input
                   type="text"
                   value={newCatSlug}
                   onChange={(e) => setNewCatSlug(e.target.value)}
                   placeholder="Slug (optional)"
-                  className="h-10 px-3 rounded-xl bg-[#171D28] border border-white/10 text-xs sm:text-sm text-white"
+                  className="h-10 px-3 rounded-xl bg-[#181A22] border border-white/10 text-xs sm:text-sm text-white"
                 />
                 <input
                   type="text"
@@ -417,13 +417,13 @@ export function AdminSettingsView({ onConfigChanged, discoveredPool }: AdminSett
                   value={newCatQuery}
                   onChange={(e) => setNewCatQuery(e.target.value)}
                   placeholder="YouTube search query"
-                  className="h-10 px-3 rounded-xl bg-[#171D28] border border-white/10 text-xs sm:text-sm text-white"
+                  className="h-10 px-3 rounded-xl bg-[#181A22] border border-white/10 text-xs sm:text-sm text-white"
                 />
                 <select
                   value={newCatIcon}
                   onChange={(e) => setNewCatIcon(e.target.value)}
                   aria-label="Category icon"
-                  className="h-10 px-3 rounded-xl bg-[#171D28] border border-white/10 text-xs sm:text-sm text-white"
+                  className="h-10 px-3 rounded-xl bg-[#181A22] border border-white/10 text-xs sm:text-sm text-white"
                 >
                   <option value="sparkles">Sparkles</option>
                   <option value="flame">Flame</option>
@@ -437,12 +437,12 @@ export function AdminSettingsView({ onConfigChanged, discoveredPool }: AdminSett
                 </select>
               </div>
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <label className="inline-flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+                <label className="inline-flex items-center gap-2 text-xs text-zinc-300 cursor-pointer">
                   <input
                     type="checkbox"
                     checked={newCatShorts}
                     onChange={(e) => setNewCatShorts(e.target.checked)}
-                    className="accent-[#8B5CF6]"
+                    className="accent-[#E50914]"
                   />
                   Treat as vertical Shorts feed category
                 </label>
@@ -473,9 +473,9 @@ export function AdminSettingsView({ onConfigChanged, discoveredPool }: AdminSett
       ) : tab === 'featured' ? (
         <div className="space-y-6">
           {isAdmin && (
-            <div className="rounded-3xl bg-[#111622] border border-white/[0.08] p-5 space-y-4">
+            <div className="rounded-3xl bg-[#111218] border border-white/[0.08] p-5 space-y-4">
               <h2 className="font-display font-bold text-base text-white flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-[#EC4899]" /> Pin Featured YouTube Video to Hero
+                <Sparkles className="w-4 h-4 text-[#F43F5E]" /> Pin Featured YouTube Video to Hero
               </h2>
               <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
                 <input
@@ -483,14 +483,14 @@ export function AdminSettingsView({ onConfigChanged, discoveredPool }: AdminSett
                   value={featInput}
                   onChange={(e) => setFeatInput(e.target.value)}
                   placeholder="Paste YouTube video URL or 11-char ID"
-                  className="sm:col-span-6 h-10 px-3.5 rounded-xl bg-[#171D28] border border-white/10 text-xs sm:text-sm text-white"
+                  className="sm:col-span-6 h-10 px-3.5 rounded-xl bg-[#181A22] border border-white/10 text-xs sm:text-sm text-white"
                 />
                 <input
                   type="text"
                   value={featBadge}
                   onChange={(e) => setFeatBadge(e.target.value)}
                   placeholder="Hero badge label"
-                  className="sm:col-span-4 h-10 px-3.5 rounded-xl bg-[#171D28] border border-white/10 text-xs sm:text-sm text-white"
+                  className="sm:col-span-4 h-10 px-3.5 rounded-xl bg-[#181A22] border border-white/10 text-xs sm:text-sm text-white"
                 />
                 <button
                   type="button"
@@ -501,18 +501,18 @@ export function AdminSettingsView({ onConfigChanged, discoveredPool }: AdminSett
                   Verify & Pin
                 </button>
               </div>
-              <p className="text-[11px] text-slate-400">
+              <p className="text-[11px] text-zinc-400">
                 Verifies live public metadata directly via YouTube Data API v3 before pinning. Never uploads or copies video files.
               </p>
             </div>
           )}
 
           <div className="space-y-3">
-            <h3 className="font-display font-bold text-sm text-slate-300">
+            <h3 className="font-display font-bold text-sm text-zinc-300">
               Currently Pinned Hero Videos ({featured.length})
             </h3>
             {featured.length === 0 ? (
-              <p className="rounded-2xl bg-[#111622] border border-white/[0.06] p-6 text-xs text-slate-400 text-center">
+              <p className="rounded-2xl bg-[#111218] border border-white/[0.06] p-6 text-xs text-zinc-400 text-center">
                 No videos pinned yet — Hero Carousel automatically showcases top discovered AI stories.
               </p>
             ) : (
@@ -520,21 +520,21 @@ export function AdminSettingsView({ onConfigChanged, discoveredPool }: AdminSett
                 {featured.map((rec) => (
                   <li
                     key={rec.id}
-                    className="flex items-center gap-3 p-3 rounded-2xl bg-[#171D28] border border-white/[0.07]"
+                    className="flex items-center gap-3 p-3 rounded-2xl bg-[#181A22] border border-white/[0.07]"
                   >
                     <img
                       src={rec.video_data.thumbnail}
                       alt=""
-                      className="w-24 aspect-video rounded-lg object-cover shrink-0 bg-[#111622]"
+                      className="w-24 aspect-video rounded-lg object-cover shrink-0 bg-[#111218]"
                     />
                     <div className="min-w-0 flex-1">
-                      <span className="inline-block text-[10px] font-bold px-2 py-0.5 rounded bg-[#8B5CF6]/20 text-[#C4B5FD]">
+                      <span className="inline-block text-[10px] font-bold px-2 py-0.5 rounded bg-[#E50914]/20 text-[#FECDD3]">
                         {rec.badge_text}
                       </span>
                       <p className="mt-1 text-xs font-bold text-white line-clamp-2">
                         {rec.video_data.title}
                       </p>
-                      <p className="text-[11px] text-slate-400 truncate">
+                      <p className="text-[11px] text-zinc-400 truncate">
                         {rec.video_data.channelTitle}
                       </p>
                     </div>
@@ -543,7 +543,7 @@ export function AdminSettingsView({ onConfigChanged, discoveredPool }: AdminSett
                         type="button"
                         onClick={() => void handleRemoveFeatured(rec)}
                         aria-label="Remove pinned featured video"
-                        className="p-2 rounded-full text-slate-400 hover:text-rose-300 hover:bg-rose-500/10 cursor-pointer"
+                        className="p-2 rounded-full text-zinc-400 hover:text-rose-300 hover:bg-rose-500/10 cursor-pointer"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
@@ -556,14 +556,14 @@ export function AdminSettingsView({ onConfigChanged, discoveredPool }: AdminSett
 
           {isAdmin && discoveredPool.length > 0 && (
             <div className="space-y-3">
-              <h3 className="font-display font-bold text-sm text-slate-300">
+              <h3 className="font-display font-bold text-sm text-zinc-300">
                 Quick-Pin From Live Discoveries
               </h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                 {discoveredPool.slice(0, 6).map((v) => (
                   <div
                     key={v.id}
-                    className="flex items-center gap-2.5 p-2.5 rounded-2xl bg-[#111622] border border-white/[0.06]"
+                    className="flex items-center gap-2.5 p-2.5 rounded-2xl bg-[#111218] border border-white/[0.06]"
                   >
                     <img
                       src={v.thumbnail}
@@ -576,7 +576,7 @@ export function AdminSettingsView({ onConfigChanged, discoveredPool }: AdminSett
                     <button
                       type="button"
                       onClick={() => void handlePinVideoObj(v)}
-                      className="px-2.5 py-1 rounded-full bg-[#8B5CF6]/25 hover:bg-[#8B5CF6] text-[11px] font-bold text-white cursor-pointer shrink-0"
+                      className="px-2.5 py-1 rounded-full bg-[#E50914]/25 hover:bg-[#E50914] text-[11px] font-bold text-white cursor-pointer shrink-0"
                     >
                       Pin
                     </button>
@@ -589,31 +589,31 @@ export function AdminSettingsView({ onConfigChanged, discoveredPool }: AdminSett
       ) : tab === 'settings' ? (
         <form
           onSubmit={handleSaveSettings}
-          className="rounded-3xl bg-[#111622] border border-white/[0.08] p-6 space-y-4"
+          className="rounded-3xl bg-[#111218] border border-white/[0.08] p-6 space-y-4"
         >
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1.5">Site Name</label>
+              <label className="block text-xs font-semibold text-zinc-300 mb-1.5">Site Name</label>
               <input
                 type="text"
                 disabled={!isAdmin}
                 value={settings.site_name}
                 onChange={(e) => setSettings((s) => ({ ...s, site_name: e.target.value }))}
-                className="w-full h-10 px-3 rounded-xl bg-[#171D28] border border-white/10 text-sm text-white disabled:opacity-60"
+                className="w-full h-10 px-3 rounded-xl bg-[#181A22] border border-white/10 text-sm text-white disabled:opacity-60"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1.5">Tagline</label>
+              <label className="block text-xs font-semibold text-zinc-300 mb-1.5">Tagline</label>
               <input
                 type="text"
                 disabled={!isAdmin}
                 value={settings.tagline}
                 onChange={(e) => setSettings((s) => ({ ...s, tagline: e.target.value }))}
-                className="w-full h-10 px-3 rounded-xl bg-[#171D28] border border-white/10 text-sm text-white disabled:opacity-60"
+                className="w-full h-10 px-3 rounded-xl bg-[#181A22] border border-white/10 text-sm text-white disabled:opacity-60"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+              <label className="block text-xs font-semibold text-zinc-300 mb-1.5">
                 YouTube Cache TTL (hours)
               </label>
               <input
@@ -625,11 +625,11 @@ export function AdminSettingsView({ onConfigChanged, discoveredPool }: AdminSett
                 onChange={(e) =>
                   setSettings((s) => ({ ...s, cache_ttl_hours: Number(e.target.value) || 6 }))
                 }
-                className="w-full h-10 px-3 rounded-xl bg-[#171D28] border border-white/10 text-sm text-white disabled:opacity-60"
+                className="w-full h-10 px-3 rounded-xl bg-[#181A22] border border-white/10 text-sm text-white disabled:opacity-60"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+              <label className="block text-xs font-semibold text-zinc-300 mb-1.5">
                 Region Code (ISO-2)
               </label>
               <input
@@ -640,11 +640,11 @@ export function AdminSettingsView({ onConfigChanged, discoveredPool }: AdminSett
                 onChange={(e) =>
                   setSettings((s) => ({ ...s, region_code: e.target.value.toUpperCase() }))
                 }
-                className="w-full h-10 px-3 rounded-xl bg-[#171D28] border border-white/10 text-sm text-white disabled:opacity-60"
+                className="w-full h-10 px-3 rounded-xl bg-[#181A22] border border-white/10 text-sm text-white disabled:opacity-60"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+              <label className="block text-xs font-semibold text-zinc-300 mb-1.5">
                 SafeSearch Level
               </label>
               <select
@@ -656,7 +656,7 @@ export function AdminSettingsView({ onConfigChanged, discoveredPool }: AdminSett
                     safe_search: e.target.value as AppSettings['safe_search'],
                   }))
                 }
-                className="w-full h-10 px-3 rounded-xl bg-[#171D28] border border-white/10 text-sm text-white disabled:opacity-60"
+                className="w-full h-10 px-3 rounded-xl bg-[#181A22] border border-white/10 text-sm text-white disabled:opacity-60"
               >
                 <option value="none">None</option>
                 <option value="moderate">Moderate (Recommended)</option>
@@ -664,7 +664,7 @@ export function AdminSettingsView({ onConfigChanged, discoveredPool }: AdminSett
               </select>
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+              <label className="block text-xs font-semibold text-zinc-300 mb-1.5">
                 Max Results per Category
               </label>
               <input
@@ -679,13 +679,13 @@ export function AdminSettingsView({ onConfigChanged, discoveredPool }: AdminSett
                     max_results_per_category: Number(e.target.value) || 12,
                   }))
                 }
-                className="w-full h-10 px-3 rounded-xl bg-[#171D28] border border-white/10 text-sm text-white disabled:opacity-60"
+                className="w-full h-10 px-3 rounded-xl bg-[#181A22] border border-white/10 text-sm text-white disabled:opacity-60"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+            <label className="block text-xs font-semibold text-zinc-300 mb-1.5">
               Hero Carousel Mode
             </label>
             <select
@@ -697,7 +697,7 @@ export function AdminSettingsView({ onConfigChanged, discoveredPool }: AdminSett
                   featured_mode: e.target.value as AppSettings['featured_mode'],
                 }))
               }
-              className="w-full sm:w-80 h-10 px-3 rounded-xl bg-[#171D28] border border-white/10 text-sm text-white disabled:opacity-60"
+              className="w-full sm:w-80 h-10 px-3 rounded-xl bg-[#181A22] border border-white/10 text-sm text-white disabled:opacity-60"
             >
               <option value="auto_plus_pinned">Pinned + Auto-Discovered Trending</option>
               <option value="pinned_only">Pinned Only</option>
@@ -727,67 +727,67 @@ export function AdminSettingsView({ onConfigChanged, discoveredPool }: AdminSett
         </form>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="rounded-3xl bg-[#111622] border border-white/[0.08] p-5 space-y-3">
+          <div className="rounded-3xl bg-[#111218] border border-white/[0.08] p-5 space-y-3">
             <h2 className="flex items-center gap-2 font-display font-bold text-base text-white">
-              <Activity className="w-4 h-4 text-[#A78BFA]" /> Three-Provider API Status
+              <Activity className="w-4 h-4 text-[#FB7185]" /> Three-Provider API Status
             </h2>
             <div className="space-y-2 text-xs sm:text-sm">
               <p className="flex items-center justify-between">
-                <span className="text-slate-400">YouTube Data API v3</span>
+                <span className="text-zinc-400">YouTube Data API v3</span>
                 <span className={`font-bold ${health?.providers?.youtube ?? health?.youtubeConfigured ? 'text-emerald-300' : 'text-rose-300'}`}>
                   {health?.providers?.youtube ?? health?.youtubeConfigured ? 'Active (Server-side)' : 'Missing Key'}
                 </span>
               </p>
               <p className="flex items-center justify-between">
-                <span className="text-slate-400">Pexels Video API</span>
+                <span className="text-zinc-400">Pexels Video API</span>
                 <span className={`font-bold ${health?.providers?.pexels ? 'text-emerald-300' : 'text-amber-300'}`}>
                   {health?.providers?.pexels ? 'Active (Server-side)' : 'Add PEXELS_API_KEY in Vercel'}
                 </span>
               </p>
               <p className="flex items-center justify-between">
-                <span className="text-slate-400">Pixabay Video API</span>
+                <span className="text-zinc-400">Pixabay Video API</span>
                 <span className={`font-bold ${health?.providers?.pixabay ? 'text-emerald-300' : 'text-amber-300'}`}>
                   {health?.providers?.pixabay ? 'Active (Server-side)' : 'Add PIXABAY_API_KEY in Vercel'}
                 </span>
               </p>
               <p className="flex items-center justify-between">
-                <span className="text-slate-400">Supabase Connection</span>
+                <span className="text-zinc-400">Supabase Connection</span>
                 <span className={`font-bold ${health?.supabaseConfigured ? 'text-emerald-300' : 'text-rose-300'}`}>
                   {health?.supabaseConfigured ? 'Connected' : 'Missing'}
                 </span>
               </p>
               <p className="flex items-center justify-between">
-                <span className="text-slate-400">Relevance Engine</span>
-                <span className="font-semibold text-[#DDD6FE]">
+                <span className="text-zinc-400">Relevance Engine</span>
+                <span className="font-semibold text-[#FECDD3]">
                   {health?.relevanceEngine || 'strict-ai-drama-v2'}
                 </span>
               </p>
             </div>
           </div>
 
-          <div className="rounded-3xl bg-[#111622] border border-white/[0.08] p-5 space-y-3">
+          <div className="rounded-3xl bg-[#111218] border border-white/[0.08] p-5 space-y-3">
             <h2 className="flex items-center gap-2 font-display font-bold text-base text-white">
-              <Database className="w-4 h-4 text-[#EC4899]" /> Quota-Protection Cache
+              <Database className="w-4 h-4 text-[#F97316]" /> Quota-Protection Cache
             </h2>
             <div className="space-y-2 text-xs sm:text-sm">
               <p className="flex items-center justify-between">
-                <span className="text-slate-400">Total Cached Queries</span>
+                <span className="text-zinc-400">Total Cached Queries</span>
                 <span className="font-bold text-white">{cacheStats?.total_entries ?? 0}</span>
               </p>
               <p className="flex items-center justify-between">
-                <span className="text-slate-400">Fresh Entries</span>
+                <span className="text-zinc-400">Fresh Entries</span>
                 <span className="font-bold text-emerald-300">{cacheStats?.fresh_entries ?? 0}</span>
               </p>
               <p className="flex items-center justify-between">
-                <span className="text-slate-400">Expired (Fallback Ready)</span>
+                <span className="text-zinc-400">Expired (Fallback Ready)</span>
                 <span className="font-bold text-amber-300">{cacheStats?.expired_entries ?? 0}</span>
               </p>
             </div>
           </div>
 
-          <div className="md:col-span-2 rounded-3xl bg-[#171D28] border border-emerald-400/20 p-5 flex items-start gap-3">
+          <div className="md:col-span-2 rounded-3xl bg-[#181A22] border border-emerald-400/20 p-5 flex items-start gap-3">
             <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" />
-            <div className="text-xs sm:text-sm text-slate-300 space-y-1">
+            <div className="text-xs sm:text-sm text-zinc-300 space-y-1">
               <p className="font-bold text-white">Platform Policy Compliance Active</p>
               <p>
                 No video upload endpoint exists. All video metadata is fetched via official YouTube Data API v3 on the server and cached in Supabase to minimize daily quota usage. Videos stream exclusively via the official YouTube embedded player with full source attribution and external YouTube fallback links.
@@ -817,17 +817,17 @@ function CategoryRowEditor({
   const dirty = query !== category.search_query;
 
   return (
-    <div className="rounded-2xl bg-[#171D28] border border-white/[0.06] p-4 flex flex-col md:flex-row md:items-center gap-3">
+    <div className="rounded-2xl bg-[#181A22] border border-white/[0.06] p-4 flex flex-col md:flex-row md:items-center gap-3">
       <div className="md:w-44 shrink-0">
         <p className="font-display font-bold text-sm text-white flex items-center gap-2">
           {category.name}
           {category.is_shorts && (
-            <span className="text-[9px] uppercase px-1.5 py-0.5 rounded bg-[#EC4899]/20 text-pink-200 font-bold">
+            <span className="text-[9px] uppercase px-1.5 py-0.5 rounded bg-[#E50914]/20 text-rose-200 font-bold">
               Shorts
             </span>
           )}
         </p>
-        <p className="text-[11px] text-slate-400">/{category.slug}</p>
+        <p className="text-[11px] text-zinc-400">/{category.slug}</p>
       </div>
 
       <input
@@ -836,7 +836,7 @@ function CategoryRowEditor({
         value={query}
         onChange={(e) => setQuery(e.target.value)}
         aria-label={`Search keyword for ${category.name}`}
-        className="flex-1 h-9 px-3 rounded-xl bg-[#111622] border border-white/10 text-xs sm:text-sm text-white disabled:opacity-65"
+        className="flex-1 h-9 px-3 rounded-xl bg-[#111218] border border-white/10 text-xs sm:text-sm text-white disabled:opacity-65"
       />
 
       {canEdit && (

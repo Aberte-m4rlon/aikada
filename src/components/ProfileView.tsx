@@ -72,7 +72,7 @@ export function ProfileView({
   return (
     <div className="max-w-3xl space-y-6">
       {/* Header Profile Card */}
-      <section className="rounded-3xl bg-gradient-to-br from-[#171D28] via-[#131826] to-[#231630] border border-white/[0.08] p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center gap-5 shadow-xl">
+      <section className="rounded-3xl bg-gradient-to-br from-[#181A22] via-[#14151C] to-[#241116] border border-white/[0.08] p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center gap-5 shadow-xl">
         <div className="w-20 h-20 rounded-3xl brand-gradient flex items-center justify-center text-3xl font-display font-extrabold text-white brand-glow shrink-0">
           {initials}
         </div>
@@ -87,7 +87,7 @@ export function ProfileView({
               </span>
             )}
           </div>
-          <p className="mt-1 text-sm text-slate-400 truncate">
+          <p className="mt-1 text-sm text-zinc-400 truncate">
             {user ? user.email : 'Sign in to back up Favorites, History & Preferences to Supabase.'}
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
@@ -111,9 +111,9 @@ export function ProfileView({
             <button
               type="button"
               onClick={() => onNavigate('admin')}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#171D28] border border-white/10 hover:border-[#EC4899]/50 text-xs font-bold text-slate-200 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#181A22] border border-white/10 hover:border-[#F43F5E]/50 text-xs font-bold text-zinc-200 cursor-pointer"
             >
-              <ShieldCheck className="w-4 h-4 text-[#EC4899]" /> Admin Settings
+              <ShieldCheck className="w-4 h-4 text-[#F43F5E]" /> Admin Settings
             </button>
           </div>
         </div>
@@ -121,20 +121,20 @@ export function ProfileView({
 
       {/* Stats */}
       <div className="grid grid-cols-3 gap-3">
-        <div className="rounded-2xl bg-[#171D28] border border-white/[0.06] p-4 text-center">
-          <Heart className="mx-auto w-5 h-5 text-[#EC4899] mb-1.5" aria-hidden="true" />
+        <div className="rounded-2xl bg-[#181A22] border border-white/[0.06] p-4 text-center">
+          <Heart className="mx-auto w-5 h-5 text-[#F43F5E] mb-1.5" aria-hidden="true" />
           <p className="font-display font-extrabold text-xl text-white">{favorites.length}</p>
-          <p className="text-[11px] text-slate-400">Favorites</p>
+          <p className="text-[11px] text-zinc-400">Favorites</p>
         </div>
-        <div className="rounded-2xl bg-[#171D28] border border-white/[0.06] p-4 text-center">
-          <History className="mx-auto w-5 h-5 text-[#A78BFA] mb-1.5" aria-hidden="true" />
+        <div className="rounded-2xl bg-[#181A22] border border-white/[0.06] p-4 text-center">
+          <History className="mx-auto w-5 h-5 text-[#F97316] mb-1.5" aria-hidden="true" />
           <p className="font-display font-extrabold text-xl text-white">{history.length}</p>
-          <p className="text-[11px] text-slate-400">Watched</p>
+          <p className="text-[11px] text-zinc-400">Watched</p>
         </div>
-        <div className="rounded-2xl bg-[#171D28] border border-white/[0.06] p-4 text-center">
+        <div className="rounded-2xl bg-[#181A22] border border-white/[0.06] p-4 text-center">
           <Sparkles className="mx-auto w-5 h-5 text-amber-300 mb-1.5" aria-hidden="true" />
           <p className="font-display font-bold text-sm text-white truncate px-1">{topGenre}</p>
-          <p className="text-[11px] text-slate-400">Top Genre</p>
+          <p className="text-[11px] text-zinc-400">Top Genre</p>
         </div>
       </div>
 
@@ -142,10 +142,10 @@ export function ProfileView({
       {user && (
         <form
           onSubmit={handleSaveName}
-          className="rounded-3xl bg-[#111622] border border-white/[0.07] p-5 space-y-3"
+          className="rounded-3xl bg-[#111218] border border-white/[0.07] p-5 space-y-3"
         >
           <h2 className="flex items-center gap-2 font-display font-bold text-base text-white">
-            <User className="w-4 h-4 text-[#A78BFA]" /> Display Name
+            <User className="w-4 h-4 text-[#FB7185]" /> Display Name
           </h2>
           <div className="flex flex-col sm:flex-row gap-2.5">
             <label htmlFor="profile-display-name" className="visually-hidden">
@@ -157,7 +157,7 @@ export function ProfileView({
               value={nameDraft}
               onChange={(e) => setNameDraft(e.target.value)}
               placeholder={profile?.display_name || 'Your display name'}
-              className="flex-1 h-10 px-3.5 rounded-xl bg-[#171D28] border border-white/10 text-sm text-white"
+              className="flex-1 h-10 px-3.5 rounded-xl bg-[#181A22] border border-white/10 text-sm text-white"
             />
             <button
               type="submit"
@@ -171,11 +171,11 @@ export function ProfileView({
       )}
 
       {/* Content & Playback Preferences */}
-      <section className="rounded-3xl bg-[#111622] border border-white/[0.07] p-5 sm:p-6 space-y-5">
+      <section className="rounded-3xl bg-[#111218] border border-white/[0.07] p-5 sm:p-6 space-y-5">
         <h2 className="font-display font-bold text-lg text-white">Saved Preferences</h2>
 
         <div className="space-y-2.5">
-          <p className="text-xs font-semibold text-slate-300">
+          <p className="text-xs font-semibold text-zinc-300">
             Preferred AI Genres (shapes your Recommended row)
           </p>
           <div className="flex flex-wrap gap-2">
@@ -192,7 +192,7 @@ export function ProfileView({
                     className={`px-3.5 py-1.5 rounded-full text-xs font-semibold border transition cursor-pointer ${
                       active
                         ? 'brand-gradient border-transparent text-white'
-                        : 'bg-[#171D28] border-white/10 text-slate-300 hover:text-white'
+                        : 'bg-[#181A22] border-white/10 text-zinc-300 hover:text-white'
                     }`}
                   >
                     {cat.name}
@@ -206,33 +206,33 @@ export function ProfileView({
           <label className="flex items-center justify-between gap-4 cursor-pointer">
             <div>
               <p className="text-sm font-semibold text-white">Autoplay next related video</p>
-              <p className="text-xs text-slate-400">Automatically queue the next story when playback ends.</p>
+              <p className="text-xs text-zinc-400">Automatically queue the next story when playback ends.</p>
             </div>
             <input
               type="checkbox"
               checked={preferences.autoplay_next}
               onChange={(e) => void updatePreferences({ autoplay_next: e.target.checked })}
-              className="w-5 h-5 accent-[#8B5CF6] rounded cursor-pointer"
+              className="w-5 h-5 accent-[#E50914] rounded cursor-pointer"
             />
           </label>
 
           <label className="flex items-center justify-between gap-4 cursor-pointer">
             <div>
               <p className="text-sm font-semibold text-white">Start Shorts muted</p>
-              <p className="text-xs text-slate-400">Helpful when browsing vertical videos in public.</p>
+              <p className="text-xs text-zinc-400">Helpful when browsing vertical videos in public.</p>
             </div>
             <input
               type="checkbox"
               checked={preferences.prefer_shorts_muted}
               onChange={(e) => void updatePreferences({ prefer_shorts_muted: e.target.checked })}
-              className="w-5 h-5 accent-[#8B5CF6] rounded cursor-pointer"
+              className="w-5 h-5 accent-[#E50914] rounded cursor-pointer"
             />
           </label>
         </div>
       </section>
 
       {/* PWA Install Card */}
-      <section className="rounded-3xl bg-[#171D28] border border-[#8B5CF6]/25 p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <section className="rounded-3xl bg-[#181A22] border border-[#E50914]/25 p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h2 className="font-display font-bold text-base text-white">AIKADA Android & Desktop App</h2>
           <p className="mt-1 text-xs sm:text-sm text-slate-400">

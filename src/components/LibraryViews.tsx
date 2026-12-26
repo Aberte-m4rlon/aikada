@@ -18,6 +18,7 @@ interface LibraryViewProps {
   mode: 'library' | 'history' | 'favorites';
   recommendedVideos: VideoItem[];
   onPlay: (video: VideoItem) => void;
+  onOpenDetails?: (video: VideoItem) => void;
   onExplore: () => void;
 }
 
@@ -25,6 +26,7 @@ export function LibraryViews({
   mode,
   recommendedVideos,
   onPlay,
+  onOpenDetails,
   onExplore,
 }: LibraryViewProps) {
   const { favorites, history, removeHistoryItem, clearHistory, user, setAuthDialogOpen } = useApp();
@@ -48,11 +50,11 @@ export function LibraryViews({
 
   const headerIcon =
     mode === 'favorites' ? (
-      <Heart className="w-7 h-7 text-[#EC4899]" aria-hidden="true" />
+      <Heart className="w-7 h-7 text-[#F43F5E]" aria-hidden="true" />
     ) : mode === 'history' ? (
-      <History className="w-7 h-7 text-[#A78BFA]" aria-hidden="true" />
+      <History className="w-7 h-7 text-[#F97316]" aria-hidden="true" />
     ) : (
-      <Bookmark className="w-7 h-7 text-[#A78BFA]" aria-hidden="true" />
+      <Bookmark className="w-7 h-7 text-[#FB7185]" aria-hidden="true" />
     );
 
   const title =
@@ -70,7 +72,7 @@ export function LibraryViews({
             {headerIcon}
             {title}
           </h1>
-          <p className="mt-1 text-xs sm:text-sm text-slate-400">
+          <p className="mt-1 text-xs sm:text-sm text-zinc-400">
             {user
               ? 'Synced securely with your Supabase account.'
               : 'Saved on this device. Sign in to sync Favorites and History across devices.'}
@@ -82,7 +84,7 @@ export function LibraryViews({
             <button
               type="button"
               onClick={() => setAuthDialogOpen(true)}
-              className="px-4 py-2 rounded-full bg-[#8B5CF6]/20 border border-[#8B5CF6]/40 text-xs font-bold text-[#DDD6FE] hover:bg-[#8B5CF6]/35 transition cursor-pointer"
+              className="px-4 py-2 rounded-full bg-[#E50914]/20 border border-[#E50914]/45 text-xs font-bold text-[#FECDD3] hover:bg-[#E50914]/35 transition cursor-pointer"
             >
               Sign In to Sync
             </button>
@@ -104,10 +106,10 @@ export function LibraryViews({
       {(mode === 'library' || mode === 'history') && continueWatching.length > 0 && (
         <section className="space-y-4">
           <h2 className="flex items-center gap-2 font-display font-bold text-lg text-white">
-            <Clock className="w-5 h-5 text-[#A78BFA]" aria-hidden="true" />
+            <Clock className="w-5 h-5 text-[#F43F5E]" aria-hidden="true" />
             Continue Watching
           </h2>
-          <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5 sm:gap-4">
             {continueWatching.slice(0, 8).map((item) => {
               const pct =
                 item.durationSeconds > 0
@@ -117,7 +119,9 @@ export function LibraryViews({
                 <VideoCard
                   key={item.videoId}
                   video={item.video}
+                  variant="landscape"
                   onPlay={onPlay}
+                  onOpenDetails={onOpenDetails}
                   progressPercent={pct}
                 />
               );
@@ -131,8 +135,8 @@ export function LibraryViews({
         <section className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="flex items-center gap-2 font-display font-bold text-lg text-white">
-              <Heart className="w-5 h-5 text-[#EC4899]" aria-hidden="true" />
-              Saved Favorites ({favorites.length})
+              <Heart className="w-5 h-5 text-[#E50914]" aria-hidden="true" />
+              Saved Dramas ({favorites.length})
             </h2>
             {favCategories.length > 1 && (
               <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
@@ -142,7 +146,7 @@ export function LibraryViews({
                   className={`px-3 py-1 rounded-full text-xs font-semibold cursor-pointer ${
                     favFilter === 'all'
                       ? 'brand-gradient text-white'
-                      : 'bg-[#171D28] text-slate-300'
+                      : 'bg-[#181A22] text-zinc-300'
                   }`}
                 >
                   All
@@ -155,7 +159,7 @@ export function LibraryViews({
                     className={`px-3 py-1 rounded-full text-xs font-semibold cursor-pointer whitespace-nowrap ${
                       favFilter === cat
                         ? 'brand-gradient text-white'
-                        : 'bg-[#171D28] text-slate-300'
+                        : 'bg-[#181A22] text-zinc-300'
                     }`}
                   >
                     {cat}
@@ -166,24 +170,30 @@ export function LibraryViews({
           </div>
 
           {visibleFavorites.length === 0 ? (
-            <div className="rounded-3xl bg-[#111622] border border-white/[0.06] p-10 text-center">
-              <Heart className="mx-auto w-9 h-9 text-slate-600 mb-3" />
-              <p className="font-display font-bold text-white">No favorites saved yet</p>
-              <p className="mt-1 text-xs text-slate-400">
-                Tap the heart icon on any AI video to build your personal watchlist.
+            <div className="rounded-3xl bg-[#111218] border border-white/[0.06] p-10 text-center">
+              <Heart className="mx-auto w-9 h-9 text-zinc-600 mb-3" />
+              <p className="font-display font-bold text-white">No saved dramas yet</p>
+              <p className="mt-1 text-xs text-zinc-400">
+                Tap the bookmark icon on any AI drama poster to build your personal watchlist.
               </p>
               <button
                 type="button"
                 onClick={onExplore}
                 className="mt-4 px-5 py-2 rounded-full brand-gradient text-white text-xs font-bold cursor-pointer"
               >
-                Explore Stories
+                Discover Dramas
               </button>
             </div>
           ) : (
-            <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4">
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-3.5 sm:gap-4">
               {visibleFavorites.map((entry) => (
-                <VideoCard key={entry.videoId} video={entry.video} onPlay={onPlay} />
+                <VideoCard
+                  key={entry.videoId}
+                  video={entry.video}
+                  variant="poster"
+                  onPlay={onPlay}
+                  onOpenDetails={onOpenDetails}
+                />
               ))}
             </div>
           )}
@@ -194,16 +204,16 @@ export function LibraryViews({
       {(mode === 'history' || mode === 'library') && (
         <section className="space-y-4">
           <h2 className="flex items-center gap-2 font-display font-bold text-lg text-white">
-            <History className="w-5 h-5 text-[#A78BFA]" aria-hidden="true" />
+            <History className="w-5 h-5 text-[#F97316]" aria-hidden="true" />
             Recently Watched ({history.length})
           </h2>
 
           {history.length === 0 ? (
-            <div className="rounded-3xl bg-[#111622] border border-white/[0.06] p-10 text-center">
-              <Clock className="mx-auto w-9 h-9 text-slate-600 mb-3" />
+            <div className="rounded-3xl bg-[#111218] border border-white/[0.06] p-10 text-center">
+              <Clock className="mx-auto w-9 h-9 text-zinc-600 mb-3" />
               <p className="font-display font-bold text-white">Your watch history is empty</p>
-              <p className="mt-1 text-xs text-slate-400">
-                Videos you stream will appear here with automatic resume timestamps.
+              <p className="mt-1 text-xs text-zinc-400">
+                Dramas you watch appear here with automatic resume timestamps.
               </p>
             </div>
           ) : (
@@ -216,12 +226,12 @@ export function LibraryViews({
                 return (
                   <li
                     key={entry.videoId}
-                    className="flex items-center gap-3 sm:gap-4 p-2.5 rounded-2xl bg-[#171D28] border border-white/[0.06] hover:border-[#8B5CF6]/35 transition"
+                    className="flex items-center gap-3 sm:gap-4 p-2.5 rounded-2xl bg-[#14151C] border border-white/[0.06] hover:border-[#E50914]/40 transition"
                   >
                     <button
                       type="button"
                       onClick={() => onPlay(entry.video)}
-                      className="relative w-28 sm:w-40 aspect-video rounded-xl overflow-hidden bg-[#111622] shrink-0 cursor-pointer group"
+                      className="relative w-28 sm:w-40 aspect-video rounded-xl overflow-hidden bg-[#09090C] shrink-0 cursor-pointer group"
                     >
                       <img
                         src={entry.video.thumbnail}
@@ -242,17 +252,17 @@ export function LibraryViews({
                     <div className="min-w-0 flex-1">
                       <button
                         type="button"
-                        onClick={() => onPlay(entry.video)}
+                        onClick={() => (onOpenDetails ? onOpenDetails(entry.video) : onPlay(entry.video))}
                         className="text-left cursor-pointer"
                       >
-                        <h3 className="font-display font-bold text-sm sm:text-base text-white line-clamp-2 hover:text-[#DDD6FE]">
+                        <h3 className="font-display font-bold text-sm sm:text-base text-white line-clamp-2 hover:text-[#FDA4AF]">
                           {entry.video.title}
                         </h3>
                       </button>
-                      <p className="mt-1 text-xs text-slate-400 truncate">
+                      <p className="mt-1 text-xs text-zinc-400 truncate">
                         {entry.video.channelTitle} · {entry.video.categoryName}
                       </p>
-                      <p className="mt-1 text-[11px] text-slate-500">
+                      <p className="mt-1 text-[11px] text-zinc-500">
                         Watched {formatRelativeDate(entry.lastWatchedAt)}
                         {entry.progressSeconds > 5 && (
                           <> · Stopped at {formatDurationSeconds(entry.progressSeconds)}</>
@@ -264,7 +274,7 @@ export function LibraryViews({
                       type="button"
                       onClick={() => void removeHistoryItem(entry.videoId)}
                       aria-label={`Remove ${entry.video.title} from history`}
-                      className="p-2 rounded-full text-slate-400 hover:text-rose-300 hover:bg-rose-500/10 transition cursor-pointer shrink-0"
+                      className="p-2 rounded-full text-zinc-400 hover:text-rose-300 hover:bg-rose-500/10 transition cursor-pointer shrink-0"
                     >
                       <X className="w-4 h-4" />
                     </button>
@@ -280,12 +290,18 @@ export function LibraryViews({
       {mode === 'library' && recommendedVideos.length > 0 && (
         <section className="space-y-4">
           <h2 className="flex items-center gap-2 font-display font-bold text-lg text-white">
-            <Sparkles className="w-5 h-5 text-[#EC4899]" aria-hidden="true" />
-            Recommended For You
+            <Sparkles className="w-5 h-5 text-[#F43F5E]" aria-hidden="true" />
+            Recommended Dramas
           </h2>
-          <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4">
-            {recommendedVideos.slice(0, 4).map((video) => (
-              <VideoCard key={video.id} video={video} onPlay={onPlay} />
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-3.5 sm:gap-4">
+            {recommendedVideos.slice(0, 5).map((video) => (
+              <VideoCard
+                key={video.id}
+                video={video}
+                variant="poster"
+                onPlay={onPlay}
+                onOpenDetails={onOpenDetails}
+              />
             ))}
           </div>
         </section>
@@ -298,7 +314,7 @@ export function LibraryViews({
         aria-labelledby="clear-history-title"
         className="w-[min(92vw,380px)]"
       >
-        <div className="dialog-surface rounded-3xl bg-[#111622] border border-white/10 p-6 shadow-2xl">
+        <div className="dialog-surface rounded-3xl bg-[#111218] border border-white/10 p-6 shadow-2xl">
           <h1 id="clear-history-title" className="font-display font-bold text-lg text-white">
             Clear watch history?
           </h1>

@@ -1,6 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
-import { AlertTriangle, ExternalLink, Loader2, Maximize2, SkipForward } from 'lucide-react';
+import {
+  AlertTriangle,
+  Captions,
+  ExternalLink,
+  Loader2,
+  Maximize2,
+  Pause,
+  Play,
+  SkipForward,
+  Volume2,
+  VolumeX,
+} from 'lucide-react';
 import { useYouTubeIframeApi, type YTPlayerInstance } from '../hooks/useYouTubeIframeApi';
+import { formatDurationSeconds } from '../lib/format';
 import type { VideoItem } from '../types';
 
 interface YouTubePlayerProps {
@@ -9,6 +21,7 @@ interface YouTubePlayerProps {
   autoplay?: boolean;
   muted?: boolean;
   vertical?: boolean;
+  showCustomControls?: boolean;
   onProgress?: (seconds: number, duration: number) => void;
   onEnded?: () => void;
   onNext?: () => void;
@@ -37,6 +50,7 @@ export function YouTubePlayer({
   autoplay = true,
   muted = false,
   vertical = false,
+  showCustomControls = true,
   onProgress,
   onEnded,
   onNext,
@@ -53,6 +67,12 @@ export function YouTubePlayer({
   const { yt, failed: apiFailed } = useYouTubeIframeApi();
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
+  const [playing, setPlaying] = useState(false);
+  const [isMuted, setIsMuted] = useState(muted);
+  const [volume, setVolume] = useState(muted ? 0 : 85);
+  const [currentTime, setCurrentTime] = useState(startSeconds || 0);
+  const [duration, setDuration] = useState(video.durationSeconds || 0);
+  const [captionsOn, setCaptionsOn] = useState(false);
 
   const preRestrictedReason =
     video.privacyStatus && video.privacyStatus !== 'public'
@@ -66,6 +86,9 @@ export function YouTubePlayer({
   useEffect(() => {
     setErrorMsg(null);
     setReady(false);
+    setPlaying(false);
+    setCurrentTime(startSeconds || 0);
+    setDuration(video.durationSeconds || 0);
     if (preRestrictedReason || !yt || !hostRef.current) return;
 
     const mountEl = document.createElement('div');
@@ -74,18 +97,25 @@ export function YouTubePlayer({
     hostRef.current.innerHTML = '';
     hostRef.current.appendChild(mountEl);
 
-    let pollTimer = 0;
+    let uiTimer = 0;
+    let lastSavedAt = 0;
     let disposed = false;
 
-    const saveTick = () => {
+    const tick = (forceSave = false) => {
       const p = playerRef.current;
       if (!p) return;
       try {
-        const cur = p.getCurrentTime();
+        const cur = p.getCurrentTime() || 0;
         const dur = p.getDuration() || video.durationSeconds || 0;
-        if (cur > 1) progressCbRef.current?.(cur, dur);
+        setCurrentTime(cur);
+        if (dur > 0) setDuration(dur);
+        const now = Date.now();
+        if (cur > 1 && (forceSave || now - lastSavedAt >= 4000)) {
+          lastSavedAt = now;
+          progressCbRef.current?.(cur, dur);
+        }
       } catch {
-        // ignore transient player read errors
+        // ignore transient read errors
       }
     };
 
@@ -100,7 +130,8 @@ export function YouTubePlayer({
         rel: 0,
         modestbranding: 1,
         enablejsapi: 1,
-        controls: vertical ? 1 : 1,
+        controls: showCustomControls ? 0 : 1,
+        cc_load_policy: captionsOn ? 1 : 0,
         start: startSeconds > 5 ? Math.floor(startSeconds) : undefined,
         origin: window.location.origin,
       },
@@ -118,25 +149,33 @@ export function YouTubePlayer({
             );
             iframe.setAttribute('allowfullscreen', 'true');
           } catch {
-            // ignore attribute errors
+            // ignore
           }
-          if (muted) e.target.mute();
+          if (muted) {
+            e.target.mute();
+            setIsMuted(true);
+          } else {
+            e.target.setVolume?.(85);
+            setIsMuted(false);
+          }
           if (autoplay) {
             try {
               e.target.playVideo();
             } catch {
-              // autoplay may be blocked by browser policy
+              // autoplay may require gesture on some devices
             }
           }
         },
         onStateChange: (e) => {
           if (disposed) return;
           if (e.data === yt.PlayerState.PLAYING) {
-            window.clearInterval(pollTimer);
-            pollTimer = window.setInterval(saveTick, 5000);
+            setPlaying(true);
+            window.clearInterval(uiTimer);
+            uiTimer = window.setInterval(() => tick(false), 500);
           } else {
-            window.clearInterval(pollTimer);
-            saveTick();
+            setPlaying(false);
+            window.clearInterval(uiTimer);
+            tick(true);
           }
           if (e.data === yt.PlayerState.ENDED) {
             endedCbRef.current?.();
@@ -144,7 +183,7 @@ export function YouTubePlayer({
         },
         onError: (e) => {
           if (disposed) return;
-          window.clearInterval(pollTimer);
+          window.clearInterval(uiTimer);
           setErrorMsg(describePlayerError(e.data));
         },
       },
@@ -155,17 +194,104 @@ export function YouTubePlayer({
 
     return () => {
       disposed = true;
-      window.clearInterval(pollTimer);
-      saveTick();
+      window.clearInterval(uiTimer);
+      tick(true);
       playerRefOut?.(null);
       try {
         player.destroy();
       } catch {
-        // ignore destroy error
+        // ignore
       }
       playerRef.current = null;
     };
-  }, [yt, video.id, video.title, video.durationSeconds, preRestrictedReason, autoplay, muted, vertical, startSeconds, playerRefOut]);
+  }, [yt, video.id, video.title, video.durationSeconds, preRestrictedReason, autoplay, muted, showCustomControls, startSeconds, playerRefOut]);
+
+  useEffect(() => {
+    const p = playerRef.current;
+    if (!p || !ready) return;
+    if (muted) {
+      p.mute();
+      setIsMuted(true);
+    } else {
+      p.unMute();
+      setIsMuted(false);
+    }
+  }, [muted, ready]);
+
+  const togglePlay = () => {
+    const p = playerRef.current;
+    if (!p) return;
+    try {
+      if (playing) p.pauseVideo();
+      else p.playVideo();
+    } catch {
+      // ignore
+    }
+  };
+
+  const toggleMute = () => {
+    const p = playerRef.current;
+    if (!p) return;
+    try {
+      if (isMuted) {
+        p.unMute();
+        const nextVol = volume > 0 ? volume : 85;
+        p.setVolume?.(nextVol);
+        setVolume(nextVol);
+        setIsMuted(false);
+      } else {
+        p.mute();
+        setIsMuted(true);
+      }
+    } catch {
+      // ignore
+    }
+  };
+
+  const handleVolumeChange = (val: number) => {
+    const p = playerRef.current;
+    setVolume(val);
+    if (!p) return;
+    try {
+      p.setVolume?.(val);
+      if (val === 0) {
+        p.mute();
+        setIsMuted(true);
+      } else if (isMuted) {
+        p.unMute();
+        setIsMuted(false);
+      }
+    } catch {
+      // ignore
+    }
+  };
+
+  const handleSeek = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const nextSec = Number(e.target.value);
+    setCurrentTime(nextSec);
+    try {
+      playerRef.current?.seekTo(nextSec, true);
+    } catch {
+      // ignore
+    }
+  };
+
+  const toggleCaptions = () => {
+    const next = !captionsOn;
+    setCaptionsOn(next);
+    const p = playerRef.current;
+    if (!p) return;
+    try {
+      if (next) {
+        p.loadModule?.('captions');
+        p.setOption?.('captions', 'track', { languageCode: 'en' });
+      } else {
+        p.unloadModule?.('captions');
+      }
+    } catch {
+      // ignore when captions unavailable
+    }
+  };
 
   const requestFullscreen = () => {
     const el = containerRef.current;
@@ -182,15 +308,17 @@ export function YouTubePlayer({
     errorMsg ||
     (apiFailed ? 'Unable to load the YouTube embedded player right now.' : null);
 
+  const progressPct = duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0;
+
   return (
     <div
       ref={containerRef}
-      className={`relative w-full overflow-hidden bg-black ${
+      className={`relative w-full overflow-hidden bg-black group/player ${
         vertical ? 'h-full' : 'aspect-video rounded-2xl'
       }`}
     >
       {finalError ? (
-        <div className="relative w-full h-full flex flex-col items-center justify-center p-6 text-center bg-[#0D111A]">
+        <div className="relative w-full h-full flex flex-col items-center justify-center p-6 text-center bg-[#0C0D12]">
           <img
             src={video.thumbnailHigh || video.thumbnail}
             alt=""
@@ -203,7 +331,7 @@ export function YouTubePlayer({
             <h3 className="font-display font-bold text-base sm:text-lg text-white">
               Watch directly on YouTube
             </h3>
-            <p className="mt-2 text-xs sm:text-sm text-slate-300 leading-relaxed">{finalError}</p>
+            <p className="mt-2 text-xs sm:text-sm text-zinc-300 leading-relaxed">{finalError}</p>
             <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
               <a
                 href={video.youtubeUrl}
@@ -221,7 +349,7 @@ export function YouTubePlayer({
                   className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-white/10 border border-white/15 text-sm font-semibold text-white hover:bg-white/20 transition cursor-pointer"
                 >
                   <SkipForward className="w-4 h-4" aria-hidden="true" />
-                  Play Next
+                  Next Episode
                 </button>
               )}
             </div>
@@ -230,28 +358,124 @@ export function YouTubePlayer({
       ) : (
         <>
           <div ref={hostRef} className="w-full h-full" />
+
           {!ready && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center bg-[#0D111A] pointer-events-none">
+            <div className="absolute inset-0 flex flex-col items-center justify-center bg-[#09090C] pointer-events-none">
               <img
                 src={video.thumbnailHigh || video.thumbnail}
                 alt=""
                 className="absolute inset-0 w-full h-full object-cover opacity-35"
               />
-              <Loader2 className="relative w-9 h-9 text-[#A78BFA] animate-spin" aria-hidden="true" />
-              <span className="relative mt-2 text-xs font-medium text-slate-300">
+              <Loader2 className="relative w-9 h-9 text-[#F43F5E] animate-spin" aria-hidden="true" />
+              <span className="relative mt-2 text-xs font-medium text-zinc-300">
                 Loading official YouTube player...
               </span>
             </div>
           )}
-          {!vertical && ready && (
-            <button
-              type="button"
-              onClick={requestFullscreen}
-              aria-label="Toggle fullscreen player"
-              className="absolute top-3 right-3 z-10 p-2 rounded-full bg-black/55 hover:bg-black/80 text-white/90 border border-white/15 backdrop-blur-md transition opacity-80 hover:opacity-100 cursor-pointer"
-            >
-              <Maximize2 className="w-4 h-4" />
-            </button>
+
+          {/* Custom unified controls bar for horizontal player */}
+          {ready && showCustomControls && !vertical && (
+            <div className="absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/95 via-black/70 to-transparent px-3.5 pt-8 pb-3 opacity-100 sm:opacity-0 sm:group-hover/player:opacity-100 transition-opacity">
+              <div className="flex items-center gap-2 mb-2">
+                <span className="text-[11px] font-semibold text-zinc-200 tabular-nums w-10">
+                  {formatDurationSeconds(currentTime)}
+                </span>
+                <input
+                  type="range"
+                  min={0}
+                  max={Math.max(1, duration)}
+                  step={1}
+                  value={Math.min(currentTime, Math.max(1, duration))}
+                  onChange={handleSeek}
+                  aria-label="Seek video progress"
+                  className="flex-1 h-1 accent-[#E50914] cursor-pointer"
+                />
+                <span className="text-[11px] font-semibold text-zinc-400 tabular-nums w-10 text-right">
+                  {duration > 0 ? formatDurationSeconds(duration) : '--:--'}
+                </span>
+              </div>
+
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={togglePlay}
+                    aria-label={playing ? 'Pause' : 'Play'}
+                    className="p-2 rounded-full bg-white/10 hover:bg-[#E50914] text-white transition cursor-pointer"
+                  >
+                    {playing ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4 fill-current" />}
+                  </button>
+
+                  {onNext && (
+                    <button
+                      type="button"
+                      onClick={onNext}
+                      aria-label="Next episode"
+                      className="p-2 rounded-full bg-white/10 hover:bg-white/20 text-white transition cursor-pointer"
+                    >
+                      <SkipForward className="w-4 h-4" />
+                    </button>
+                  )}
+
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={toggleMute}
+                      aria-label={isMuted ? 'Unmute' : 'Mute'}
+                      className="p-2 rounded-full hover:bg-white/15 text-white transition cursor-pointer"
+                    >
+                      {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+                    </button>
+                    <input
+                      type="range"
+                      min={0}
+                      max={100}
+                      value={isMuted ? 0 : volume}
+                      onChange={(e) => handleVolumeChange(Number(e.target.value))}
+                      aria-label="Volume"
+                      className="hidden sm:block w-16 h-1 accent-[#F43F5E] cursor-pointer"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={toggleCaptions}
+                    aria-pressed={captionsOn}
+                    aria-label="Toggle subtitles"
+                    title="Subtitles (when supported by video)"
+                    className={`px-2 py-1.5 rounded-lg text-[11px] font-bold flex items-center gap-1 transition cursor-pointer ${
+                      captionsOn
+                        ? 'bg-[#E50914] text-white'
+                        : 'bg-white/10 hover:bg-white/20 text-zinc-200'
+                    }`}
+                  >
+                    <Captions className="w-4 h-4" />
+                    CC
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={requestFullscreen}
+                    aria-label="Toggle fullscreen"
+                    className="p-2 rounded-full bg-white/10 hover:bg-white/20 text-white transition cursor-pointer"
+                  >
+                    <Maximize2 className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Slim crimson progress bar at bottom edge for vertical Shorts */}
+          {vertical && duration > 0 && (
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1 bg-white/20 z-20">
+              <div
+                className="h-full brand-gradient transition-[width] duration-300"
+                style={{ width: `${progressPct}%` }}
+              />
+            </div>
           )}
         </>
       )}

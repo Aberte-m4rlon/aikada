@@ -131,6 +131,10 @@ const STRONG_POSITIVE_PATTERNS: Array<{ pattern: RegExp; weight: number }> = [
   { pattern: /\bai horror (?:story|drama|movie|film)\b/i, weight: 42 },
   { pattern: /\bai school drama\b/i, weight: 42 },
   { pattern: /\bai animated drama\b/i, weight: 40 },
+  { pattern: /\bai comedy (?:drama|story|movie|short)\b/i, weight: 42 },
+  { pattern: /\bai romantic comedy\b/i, weight: 42 },
+  { pattern: /\bai mystery (?:drama|story|movie|film)\b/i, weight: 42 },
+  { pattern: /\bai thriller (?:drama|story|short film|movie)\b/i, weight: 42 },
   { pattern: /\bai drama\b/i, weight: 36 },
   { pattern: /\bai movie\b/i, weight: 32 },
   { pattern: /\bai stor(?:y|ies)\b/i, weight: 32 },
@@ -219,6 +223,20 @@ const STORY_DRAMA_PATTERNS: RegExp[] = [
   /\bhacker\b/i,
   /\bdoktora\b/i,
   /\bceo\b/i,
+  /\bcomedy drama\b/i,
+  /\bromantic comedy\b/i,
+  /\bromcom\b/i,
+  /\bkomedya\b/i,
+  /\bfunny ai stor(?:y|ies)\b/i,
+  /\bmystery\b/i,
+  /\bmisteryo\b/i,
+  /\bthriller\b/i,
+  /\bdetective\b/i,
+  /\bsuspense\b/i,
+  /\blihim\b/i,
+  /\bsecret\b/i,
+  /\bmissing\b/i,
+  /\bcrime story\b/i,
 ];
 
 // Disallowed YouTube categoryIds (Music, Pets, Sports, Travel, Howto, Education, Science & Tech)
@@ -262,23 +280,26 @@ function deriveLabel(categorySlug: string, aiVerified: boolean, isRoblox: boolea
   if (!aiVerified) return 'Story Drama';
   switch (categorySlug) {
     case 'pinoy-drama':
-      return 'Pinoy AI Drama';
+      return 'Pinoy Drama';
+    case 'romance':
     case 'ai-romance':
-      return 'AI Romance';
+      return 'Romance';
+    case 'revenge':
     case 'ai-revenge':
-      return 'AI Revenge';
+      return 'Revenge';
+    case 'comedy':
+      return 'Comedy';
+    case 'horror':
     case 'ai-horror':
-      return 'AI Horror';
-    case 'ai-family':
-      return 'AI Family';
-    case 'ai-school':
-      return 'AI School';
+      return 'Horror';
+    case 'mystery':
+      return 'Mystery';
     case 'roblox-drama':
-      return 'Roblox AI Drama';
+      return 'Roblox Drama';
     case 'ai-mini-movies':
       return 'AI Mini Movie';
     case 'shorts':
-      return 'AI Reel';
+      return 'Short Drama';
     default:
       return 'AI Drama';
   }
@@ -397,6 +418,19 @@ export function evaluateVideoRelevance(
     }
   }
 
+  // Keep Roblox Story Drama strictly Roblox-focused (never leak unrelated non-Roblox videos)
+  if (context.categorySlug === 'roblox-drama' && !isRobloxMatch) {
+    return {
+      accepted: false,
+      score: 0,
+      aiVerified: false,
+      aiLabel: 'Excluded',
+      reason: 'missing_roblox_signal',
+      episodeNumber,
+      seriesKey,
+    };
+  }
+
   // Reject Roblox gameplay without narrative story/drama context
   if (isRobloxMatch && !hasStoryDrama) {
     return {
@@ -461,15 +495,15 @@ export function evaluateVideoRelevance(
   }
 
   // Category-specific coherence boost
-  if (context.categorySlug === 'ai-romance' && /\b(?:love|romance|nainlove|pag[- ]?ibig|crush|heart|wife|husband|bride)\b/i.test(fullCorpus)) {
+  if ((context.categorySlug === 'romance' || context.categorySlug === 'ai-romance') && /\b(?:love|romance|nainlove|pag[- ]?ibig|crush|heart|wife|husband|bride)\b/i.test(fullCorpus)) {
     score += 12;
-  } else if (context.categorySlug === 'ai-revenge' && /\b(?:revenge|karma|betray|ganti|cheater|destroy|humiliat|regret|scorn)\b/i.test(fullCorpus)) {
+  } else if ((context.categorySlug === 'revenge' || context.categorySlug === 'ai-revenge') && /\b(?:revenge|karma|betray|ganti|cheater|destroy|humiliat|regret|scorn)\b/i.test(fullCorpus)) {
     score += 12;
-  } else if (context.categorySlug === 'ai-horror' && /\b(?:horror|aswang|multo|ghost|haunted|scary|demon|curse|paranormal|katatakutan|creep)\b/i.test(fullCorpus)) {
+  } else if (context.categorySlug === 'comedy' && /\b(?:comedy|romantic comedy|romcom|komedya|funny|laugh|kilig|selos)\b/i.test(fullCorpus)) {
     score += 12;
-  } else if (context.categorySlug === 'ai-family' && /\b(?:family|pamilya|mother|father|nanay|tatay|magulang|anak|daughter|son|sacrifice|ofw)\b/i.test(fullCorpus)) {
+  } else if ((context.categorySlug === 'horror' || context.categorySlug === 'ai-horror') && /\b(?:horror|aswang|multo|ghost|haunted|scary|demon|curse|paranormal|katatakutan|creep)\b/i.test(fullCorpus)) {
     score += 12;
-  } else if (context.categorySlug === 'ai-school' && /\b(?:school|student|estudyante|bully|teacher|guro|classmate|campus|high school|college)\b/i.test(fullCorpus)) {
+  } else if (context.categorySlug === 'mystery' && /\b(?:mystery|misteryo|thriller|detective|suspense|secret|lihim|missing|crime|twist)\b/i.test(fullCorpus)) {
     score += 12;
   } else if (context.categorySlug === 'ai-mini-movies' && (candidate.durationSeconds >= 240 || /\b(?:full movie|short movie|short film|mini movie)\b/i.test(fullCorpus))) {
     score += 12;

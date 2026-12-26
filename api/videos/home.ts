@@ -12,6 +12,31 @@ import {
 } from '../_lib/supabaseServer.js';
 import type { HomeFeedResponse, HomeFeedSection, VideoItem } from '../_lib/types.js';
 
+function attachEpisodeCounts(videos: VideoItem[]): VideoItem[] {
+  const seriesCounts = new Map<string, number>();
+  const creatorCounts = new Map<string, number>();
+  for (const v of videos) {
+    if (v.seriesKey) seriesCounts.set(v.seriesKey, (seriesCounts.get(v.seriesKey) || 0) + 1);
+    if (v.channelTitle) {
+      const ck = v.channelTitle.toLowerCase();
+      creatorCounts.set(ck, (creatorCounts.get(ck) || 0) + 1);
+    }
+  }
+  return videos.map((v) => {
+    const bySeries = v.seriesKey ? seriesCounts.get(v.seriesKey) || 0 : 0;
+    const byCreator = v.channelTitle ? creatorCounts.get(v.channelTitle.toLowerCase()) || 0 : 0;
+    const epCount =
+      bySeries >= 2
+        ? bySeries
+        : v.episodeNumber && v.episodeNumber > 1
+          ? v.episodeNumber
+          : byCreator >= 2
+            ? Math.min(byCreator, 12)
+            : 1;
+    return { ...v, episodeCount: epCount };
+  });
+}
+
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== 'GET') {
     res.setHeader('Allow', 'GET');
@@ -72,7 +97,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     })
   );
 
-  // Fetch Shorts/Reels strictly filtered for vertical AI dramas
   let shorts: VideoItem[] = [];
   if (shortsCategory) {
     const shortsResult = await discoverUnifiedVideos({
@@ -93,11 +117,41 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     shorts = shortsResult.videos;
   }
 
-  // Merge unique verified AI dramas across all sections
-  const allVerified = deduplicateVideos(sectionResults.flatMap((s) => s.videos));
+  // Enrich episodeCount across merged verified pool
+  const enrichedPool = attachEpisodeCounts(
+    deduplicateVideos(sectionResults.flatMap((s) => s.videos))
+  );
+  const countMap = new Map(enrichedPool.map((v) => [v.id, v.episodeCount || 1]));
 
-  // Latest Episodes: prioritize items with Episode/Part indicators, then newest publication date
-  const latestEpisodes = [...allVerified]
+  const enrichedSections: HomeFeedSection[] = sectionResults.map((sec) => ({
+    ...sec,
+    videos: sec.videos.map((v) => ({ ...v, episodeCount: countMap.get(v.id) || 1 })),
+  }));
+
+  const trendingSec = enrichedSections.find((s) => s.category.slug === 'trending-dramas');
+  const pinoySec = enrichedSections.find((s) => s.category.slug === 'pinoy-drama');
+  const revengeSec = enrichedSections.find((s) => s.category.slug === 'revenge');
+  const romanceSec = enrichedSections.find((s) => s.category.slug === 'romance');
+  const mysterySec = enrichedSections.find((s) => s.category.slug === 'mystery');
+  const miniMoviesSec = enrichedSections.find((s) => s.category.slug === 'ai-mini-movies');
+
+  const trending = trendingSec?.videos?.length
+    ? trendingSec.videos.slice(0, 12)
+    : [...enrichedPool].sort((a, b) => (b.viewCount || 0) - (a.viewCount || 0)).slice(0, 12);
+
+  const popularThisWeek = [...enrichedPool]
+    .sort((a, b) => (b.viewCount || 0) - (a.viewCount || 0))
+    .slice(0, 12);
+
+  const newReleases = [...enrichedPool]
+    .sort((a, b) => {
+      const ta = a.publishedAt ? new Date(a.publishedAt).getTime() : 0;
+      const tb = b.publishedAt ? new Date(b.publishedAt).getTime() : 0;
+      return tb - ta;
+    })
+    .slice(0, 12);
+
+  const latestEpisodes = [...enrichedPool]
     .sort((a, b) => {
       const aEp = a.episodeNumber !== null && a.episodeNumber !== undefined ? 1 : 0;
       const bEp = b.episodeNumber !== null && b.episodeNumber !== undefined ? 1 : 0;
@@ -108,41 +162,51 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     })
     .slice(0, 12);
 
-  // AI Mini Movies: strictly horizontal 16:9 verified dramas >= 3 minutes (or from ai-mini-movies)
-  const miniMoviesSec = sectionResults.find((s) => s.category.slug === 'ai-mini-movies');
+  // Round-robin across genres so Recently Added feels richly diverse
+  const recentlyAdded: VideoItem[] = [];
+  const addedIds = new Set<string>();
+  const nonTrendingSecs = enrichedSections.filter((s) => s.category.slug !== 'trending-dramas');
+  for (let round = 0; round < 3; round++) {
+    for (const sec of nonTrendingSecs) {
+      const pick = sec.videos[round];
+      if (pick && !addedIds.has(pick.id)) {
+        addedIds.add(pick.id);
+        recentlyAdded.push(pick);
+      }
+      if (recentlyAdded.length >= 12) break;
+    }
+    if (recentlyAdded.length >= 12) break;
+  }
+
   const miniMovies = deduplicateVideos([
     ...(miniMoviesSec?.videos || []),
-    ...allVerified.filter((v) => v.orientation !== 'vertical' && v.durationSeconds >= 240),
+    ...enrichedPool.filter((v) => v.orientation !== 'vertical' && v.durationSeconds >= 240),
   ]).slice(0, 12);
 
-  // Build Featured AI Drama Hero Carousel (horizontal 16:9 preferred + admin pins)
   const pinnedItems: VideoItem[] = pinnedRecords
     .filter((rec) => rec.video_data && rec.video_data.id)
     .map((rec) => ({
       ...rec.video_data,
-      badgeText: rec.badge_text || 'Featured AI Drama',
+      badgeText: rec.badge_text || 'Featured Drama',
     }));
 
-  const trendingSec = sectionResults.find((s) => s.category.slug === 'trending-dramas');
-  const pinoySec = sectionResults.find((s) => s.category.slug === 'pinoy-drama');
-  const romanceSec = sectionResults.find((s) => s.category.slug === 'ai-romance');
-  const revengeSec = sectionResults.find((s) => s.category.slug === 'ai-revenge');
-
-  const autoHeroPool: VideoItem[] = [];
-  const pickHorizontal = (arr: VideoItem[] = [], idx = 0) =>
+  const pickHero = (arr: VideoItem[] = [], idx = 0) =>
     arr.filter((v) => v.orientation !== 'vertical')[idx] || arr[idx];
 
-  const h1 = pickHorizontal(pinoySec?.videos, 0);
-  const h2 = pickHorizontal(trendingSec?.videos, 0);
-  const h3 = pickHorizontal(revengeSec?.videos, 0);
-  const h4 = pickHorizontal(romanceSec?.videos, 0);
-  const h5 = pickHorizontal(miniMovies, 0);
+  const autoHeroPool: VideoItem[] = [];
+  const h1 = pickHero(pinoySec?.videos, 0);
+  const h2 = pickHero(trending, 0);
+  const h3 = pickHero(revengeSec?.videos, 0);
+  const h4 = pickHero(romanceSec?.videos, 0);
+  const h5 = pickHero(mysterySec?.videos, 0);
+  const h6 = pickHero(miniMovies, 0);
 
-  if (h1) autoHeroPool.push({ ...h1, badgeText: 'Featured Pinoy AI Drama' });
-  if (h2) autoHeroPool.push({ ...h2, badgeText: 'Trending AI Drama' });
-  if (h3) autoHeroPool.push({ ...h3, badgeText: 'Top Revenge Story' });
-  if (h4) autoHeroPool.push({ ...h4, badgeText: 'AI Romance Pick' });
-  if (h5) autoHeroPool.push({ ...h5, badgeText: 'AI Mini Movie' });
+  if (h1) autoHeroPool.push({ ...h1, badgeText: 'Featured Pinoy Drama' });
+  if (h2) autoHeroPool.push({ ...h2, badgeText: 'Trending #1' });
+  if (h3) autoHeroPool.push({ ...h3, badgeText: 'Revenge Drama' });
+  if (h4) autoHeroPool.push({ ...h4, badgeText: 'Romance Premiere' });
+  if (h5) autoHeroPool.push({ ...h5, badgeText: 'Mystery Thriller' });
+  if (h6) autoHeroPool.push({ ...h6, badgeText: 'AI Mini Movie' });
 
   let featured: VideoItem[] = [];
   if (settings.featured_mode === 'pinned_only' && pinnedItems.length > 0) {
@@ -150,7 +214,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   } else if (settings.featured_mode === 'auto_only') {
     featured = deduplicateVideos(autoHeroPool).slice(0, 6);
   } else {
-    featured = deduplicateVideos([...pinnedItems, ...autoHeroPool, ...allVerified.slice(0, 4)]).slice(
+    featured = deduplicateVideos([...pinnedItems, ...autoHeroPool, ...enrichedPool.slice(0, 4)]).slice(
       0,
       6
     );
@@ -160,18 +224,22 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     aggStatus.youtube.state === 'rate_limited' ||
     aggStatus.pexels.state === 'rate_limited' ||
     aggStatus.pixabay.state === 'rate_limited';
-  const anyStale = sectionResults.some((s) => s.stale);
-  const firstNotice = sectionResults.find((s) => s.notice)?.notice;
+  const anyStale = enrichedSections.some((s) => s.stale);
+  const firstNotice = enrichedSections.find((s) => s.notice)?.notice;
 
   const payload: HomeFeedResponse = {
     settings,
     categories,
     featured,
-    sections: sectionResults,
+    trending,
+    popularThisWeek,
+    newReleases,
+    recentlyAdded,
+    sections: enrichedSections,
     latestEpisodes,
     miniMovies,
     shorts,
-    latest: latestEpisodes,
+    latest: newReleases,
     providerStatus: aggStatus,
     filteredOutTotal,
     quotaExceeded,

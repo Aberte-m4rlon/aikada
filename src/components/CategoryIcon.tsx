@@ -9,6 +9,7 @@ import {
   Heart,
   Laugh,
   PlaySquare,
+  Search,
   Sparkles,
   Swords,
   Tv,
@@ -24,6 +25,8 @@ export function CategoryIcon({
   className?: string;
 }) {
   switch ((name || '').toLowerCase()) {
+    case 'search':
+      return <Search className={className} aria-hidden="true" />;
     case 'flame':
       return <Flame className={className} aria-hidden="true" />;
     case 'clapperboard':

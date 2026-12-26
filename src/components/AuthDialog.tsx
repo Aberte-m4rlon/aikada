@@ -59,14 +59,14 @@ export function AuthDialog() {
       }}
       className="w-[min(94vw,430px)]"
     >
-      <div className="dialog-surface rounded-3xl bg-[#111622] border border-white/10 p-6 sm:p-7 shadow-2xl">
+      <div className="dialog-surface rounded-3xl bg-[#111218] border border-white/10 p-6 sm:p-7 shadow-2xl">
         <div className="flex items-start justify-between gap-3">
           <BrandLogo compact />
           <button
             type="button"
             onClick={() => setAuthDialogOpen(false)}
             aria-label="Close sign in dialog"
-            className="p-2 rounded-full hover:bg-white/10 text-slate-300 cursor-pointer"
+            className="p-2 rounded-full hover:bg-white/10 text-zinc-300 cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -75,14 +75,14 @@ export function AuthDialog() {
         <h1 id="auth-dialog-title" className="mt-5 font-display font-extrabold text-xl text-white">
           {mode === 'signin' ? 'Sign in to AIKADA' : 'Create your AIKADA account'}
         </h1>
-        <p className="mt-1 text-xs sm:text-sm text-slate-400">
+        <p className="mt-1 text-xs sm:text-sm text-zinc-400">
           Sync your favorites, watch history, continue watching progress, and saved preferences via Supabase.
         </p>
 
         <form onSubmit={handleSubmit} className="mt-5 space-y-3.5">
           {mode === 'signup' && (
             <div>
-              <label htmlFor="auth-name" className="block text-xs font-semibold text-slate-300 mb-1.5">
+              <label htmlFor="auth-name" className="block text-xs font-semibold text-zinc-300 mb-1.5">
                 Display Name
               </label>
               <input
@@ -91,13 +91,13 @@ export function AuthDialog() {
                 value={displayName}
                 onChange={(e) => setDisplayName(e.target.value)}
                 placeholder="e.g. Juan Dela Cruz"
-                className="w-full h-11 px-3.5 rounded-xl bg-[#171D28] border border-white/10 text-sm text-white placeholder:text-slate-500 focus:border-[#8B5CF6]"
+                className="w-full h-11 px-3.5 rounded-xl bg-[#181A22] border border-white/10 text-sm text-white placeholder:text-zinc-500 focus:border-[#E50914]"
               />
             </div>
           )}
 
           <div>
-            <label htmlFor="auth-email" className="block text-xs font-semibold text-slate-300 mb-1.5">
+            <label htmlFor="auth-email" className="block text-xs font-semibold text-zinc-300 mb-1.5">
               Email address
             </label>
             <input
@@ -108,12 +108,12 @@ export function AuthDialog() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
-              className="w-full h-11 px-3.5 rounded-xl bg-[#171D28] border border-white/10 text-sm text-white placeholder:text-slate-500 focus:border-[#8B5CF6]"
+              className="w-full h-11 px-3.5 rounded-xl bg-[#181A22] border border-white/10 text-sm text-white placeholder:text-zinc-500 focus:border-[#E50914]"
             />
           </div>
 
           <div>
-            <label htmlFor="auth-password" className="block text-xs font-semibold text-slate-300 mb-1.5">
+            <label htmlFor="auth-password" className="block text-xs font-semibold text-zinc-300 mb-1.5">
               Password
             </label>
             <input
@@ -125,7 +125,7 @@ export function AuthDialog() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="At least 6 characters"
-              className="w-full h-11 px-3.5 rounded-xl bg-[#171D28] border border-white/10 text-sm text-white placeholder:text-slate-500 focus:border-[#8B5CF6]"
+              className="w-full h-11 px-3.5 rounded-xl bg-[#181A22] border border-white/10 text-sm text-white placeholder:text-zinc-500 focus:border-[#E50914]"
             />
           </div>
 
@@ -152,7 +152,7 @@ export function AuthDialog() {
         </form>
 
         <div className="mt-5 pt-4 border-t border-white/[0.08] flex items-center justify-between text-xs">
-          <span className="text-slate-400">
+          <span className="text-zinc-400">
             {mode === 'signin' ? 'New to AIKADA?' : 'Already have an account?'}
           </span>
           <button
@@ -162,7 +162,7 @@ export function AuthDialog() {
               setError(null);
               setNotice(null);
             }}
-            className="font-bold text-[#C4B5FD] hover:text-white cursor-pointer"
+            className="font-bold text-[#FB7185] hover:text-white cursor-pointer"
           >
             {mode === 'signin' ? 'Create Account' : 'Sign In'}
           </button>

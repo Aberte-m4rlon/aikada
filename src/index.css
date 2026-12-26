@@ -1,28 +1,29 @@
 @import "tailwindcss";
 
 @theme {
-  --color-obsidian: #05060a;
-  --color-surface: #0e111a;
-  --color-card: #141926;
-  --color-card-hover: #1b2233;
-  --color-accent: #8b5cf6;
-  --color-accent-2: #ec4899;
+  --color-obsidian: #09090c;
+  --color-surface: #111218;
+  --color-card: #181a22;
+  --color-card-hover: #222531;
+  --color-accent: #e50914;
+  --color-accent-2: #f97316;
   --font-display: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
   --font-sans: "Inter", system-ui, -apple-system, sans-serif;
 }
 
 :root {
   color-scheme: dark;
-  --bg-obsidian: #05060a;
-  --bg-surface: #0e111a;
-  --bg-card: #141926;
-  --bg-card-hover: #1b2233;
-  --accent-primary: #8b5cf6;
-  --accent-secondary: #ec4899;
+  --bg-obsidian: #09090c;
+  --bg-surface: #111218;
+  --bg-card: #181a22;
+  --bg-card-hover: #222531;
+  --accent-primary: #e50914;
+  --accent-rose: #f43f5e;
+  --accent-warm: #f97316;
   --border-subtle: rgba(255, 255, 255, 0.08);
-  --glass-bg: rgba(11, 14, 22, 0.84);
-  --skeleton-tone: color-mix(in oklab, #141926 84%, #f8fafc);
-  --skeleton-highlight: color-mix(in oklab, #1b2233 70%, #c4b5fd);
+  --glass-bg: rgba(14, 15, 20, 0.86);
+  --skeleton-tone: color-mix(in oklab, #181a22 86%, #f8fafc);
+  --skeleton-highlight: color-mix(in oklab, #252834 74%, #fda4af);
 }
 
 html,
@@ -40,9 +41,9 @@ h1, h2, h3, .font-display {
 
 .aikada-ambient {
   background-image:
-    radial-gradient(ellipse 65% 42% at 12% -6%, rgba(139, 92, 246, 0.24), transparent 65%),
-    radial-gradient(ellipse 48% 36% at 92% 4%, rgba(236, 72, 153, 0.16), transparent 65%),
-    radial-gradient(ellipse 48% 38% at 50% 100%, rgba(139, 92, 246, 0.1), transparent 60%);
+    radial-gradient(ellipse 58% 36% at 10% -4%, rgba(229, 9, 20, 0.14), transparent 68%),
+    radial-gradient(ellipse 46% 32% at 92% 4%, rgba(249, 115, 22, 0.09), transparent 65%),
+    radial-gradient(ellipse 50% 34% at 50% 100%, rgba(244, 63, 94, 0.06), transparent 62%);
 }
 
 .glass-panel {
@@ -53,18 +54,18 @@ h1, h2, h3, .font-display {
 }
 
 .glass-card {
-  background: rgba(20, 25, 38, 0.78);
+  background: rgba(24, 26, 34, 0.82);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
   border: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .brand-gradient {
-  background: linear-gradient(100deg, #8b5cf6 0%, #c026d3 50%, #ec4899 100%);
+  background: linear-gradient(100deg, #e50914 0%, #f43f5e 58%, #f97316 100%);
 }
 
 .brand-gradient-text {
-  background: linear-gradient(100deg, #a78bfa 0%, #d946ef 48%, #f472b6 100%);
+  background: linear-gradient(100deg, #ff3b47 0%, #fb7185 52%, #fb923c 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -72,12 +73,12 @@ h1, h2, h3, .font-display {
 
 .brand-glow {
   box-shadow:
-    0 10px 32px rgba(139, 92, 246, 0.36),
-    0 2px 14px rgba(236, 72, 153, 0.24);
+    0 10px 30px rgba(229, 9, 20, 0.34),
+    0 2px 14px rgba(249, 115, 22, 0.2);
 }
 
 :where(a:any-link, button, input, select, textarea):focus-visible {
-  outline: 2px solid #a78bfa;
+  outline: 2px solid #f43f5e;
   outline-offset: 2px;
 }
 
@@ -107,7 +108,7 @@ input[type="search"]::-webkit-search-decoration {
   z-index: 999;
   padding: 10px 18px;
   border-radius: 999px;
-  background: linear-gradient(90deg, #8b5cf6, #ec4899);
+  background: linear-gradient(90deg, #e50914, #f97316);
   color: #fff;
   font-weight: 700;
   font-size: 0.875rem;
@@ -120,16 +121,16 @@ dialog:modal {
   background: transparent;
   border: none;
   padding: 0;
-  max-width: min(96vw, 1220px);
+  max-width: min(96vw, 1240px);
   max-height: 95dvh;
 }
 
 dialog::backdrop {
   overflow: hidden;
   overscroll-behavior: contain;
-  background: rgba(3, 4, 8, 0.86);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  background: rgba(4, 4, 7, 0.88);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
 }
 
 dialog[open] {
@@ -175,14 +176,29 @@ dialog[open] .dialog-surface {
     height: 8px;
   }
   ::-webkit-scrollbar-track {
-    background: #05060a;
+    background: #09090c;
   }
   ::-webkit-scrollbar-thumb {
-    background: rgba(139, 92, 246, 0.3);
+    background: rgba(244, 63, 94, 0.28);
     border-radius: 999px;
   }
   ::-webkit-scrollbar-thumb:hover {
-    background: rgba(236, 72, 153, 0.48);
+    background: rgba(229, 9, 20, 0.55);
+  }
+}
+
+/* Horizontal scrolling drama shelves */
+.drama-shelf-track {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  overscroll-behavior-x: contain;
+  touch-action: pan-x pan-y;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .drama-shelf-track {
+    scroll-behavior: smooth;
   }
 }
 
@@ -213,6 +229,14 @@ dialog[open] .dialog-surface {
 .shorts-slide {
   scroll-snap-align: start;
   scroll-snap-stop: always;
+}
+
+/* Stroked cinema rank numbers (Trending #1-#10) */
+.rank-numeral {
+  font-family: var(--font-display);
+  -webkit-text-stroke: 1.5px rgba(244, 63, 94, 0.9);
+  color: rgba(9, 9, 12, 0.85);
+  text-shadow: 0 6px 18px rgba(0, 0, 0, 0.85);
 }
 
 @keyframes shimmer {
