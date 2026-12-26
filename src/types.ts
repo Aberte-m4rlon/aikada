@@ -1,12 +1,32 @@
+export type VideoProvider = 'youtube' | 'pexels' | 'pixabay';
+export type VideoProviderName = 'YouTube' | 'Pexels' | 'Pixabay';
+export type VideoOrientation = 'vertical' | 'horizontal' | 'square';
+
+export interface VideoAttribution {
+  text: string;
+  url: string;
+  creatorName: string;
+  creatorUrl?: string;
+  providerName: VideoProviderName;
+  providerUrl: string;
+}
+
 export interface VideoItem {
   id: string;
+  provider?: VideoProvider;
+  providerName?: VideoProviderName;
+  providerId?: string;
   title: string;
   description: string;
   thumbnail: string;
   thumbnailHigh: string;
+  videoUrl?: string;
+  playerUrl?: string;
+  canonicalUrl?: string;
   channelId: string;
   channelTitle: string;
-  publishedAt: string;
+  creatorUrl?: string;
+  publishedAt: string | null;
   durationIso: string;
   duration: string;
   durationSeconds: number;
@@ -14,13 +34,38 @@ export interface VideoItem {
   likeCount: number | null;
   categorySlug: string;
   categoryName: string;
+  orientation?: VideoOrientation;
+  width?: number | null;
+  height?: number | null;
   embeddable: boolean;
   privacyStatus: string;
   ageRestricted: boolean;
   isShort: boolean;
-  source: 'YouTube';
+  aiVerified?: boolean;
+  aiLabel?: string;
+  relevanceScore?: number;
+  episodeNumber?: number | null;
+  seriesKey?: string | null;
+  attribution?: VideoAttribution;
+  source: VideoProviderName | string;
   youtubeUrl: string;
   badgeText?: string;
+}
+
+export interface ProviderStatusEntry {
+  provider: VideoProvider;
+  name: VideoProviderName;
+  configured: boolean;
+  state: 'ok' | 'cached' | 'unconfigured' | 'rate_limited' | 'error';
+  message?: string;
+  returnedCount: number;
+  rejectedCount: number;
+}
+
+export interface ProviderStatusMap {
+  youtube: ProviderStatusEntry;
+  pexels: ProviderStatusEntry;
+  pixabay: ProviderStatusEntry;
 }
 
 export interface CategoryConfig {
@@ -60,6 +105,7 @@ export interface HomeFeedSection {
   cached: boolean;
   stale: boolean;
   fetchedAt: string | null;
+  filteredOutCount?: number;
   errorCode?: string;
   notice?: string;
 }
@@ -69,8 +115,12 @@ export interface HomeFeedResponse {
   categories: CategoryConfig[];
   featured: VideoItem[];
   sections: HomeFeedSection[];
-  latest: VideoItem[];
+  latestEpisodes: VideoItem[];
+  miniMovies: VideoItem[];
   shorts: VideoItem[];
+  latest: VideoItem[];
+  providerStatus: ProviderStatusMap;
+  filteredOutTotal?: number;
   notice?: string;
   quotaExceeded: boolean;
   youtubeConfigured: boolean;
@@ -84,6 +134,12 @@ export interface DiscoveryResponse {
   cached: boolean;
   stale: boolean;
   fetchedAt: string | null;
+  page: number;
+  hasMore: boolean;
+  nextPageToken?: string | null;
+  totalFilteredOut: number;
+  providerStatus: ProviderStatusMap;
+  emptyReason?: string;
   errorCode?: string;
   notice?: string;
   quotaExceeded: boolean;
@@ -92,6 +148,7 @@ export interface DiscoveryResponse {
 
 export interface VideoDetailResponse {
   video: VideoItem | null;
+  episodes: VideoItem[];
   related: VideoItem[];
   cached: boolean;
   stale: boolean;
@@ -104,6 +161,12 @@ export interface HealthResponse {
   service: string;
   youtubeConfigured: boolean;
   supabaseConfigured: boolean;
+  relevanceEngine?: string;
+  providers?: {
+    youtube: boolean;
+    pexels: boolean;
+    pixabay: boolean;
+  };
   timestamp: string;
 }
 
@@ -142,6 +205,7 @@ export type AppView =
   | 'home'
   | 'explore'
   | 'shorts'
+  | 'movies'
   | 'library'
   | 'history'
   | 'favorites'

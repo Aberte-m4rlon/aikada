@@ -3,6 +3,7 @@ import type {
   HealthResponse,
   HomeFeedResponse,
   VideoDetailResponse,
+  VideoProvider,
 } from '../types';
 
 async function fetchJson<T>(url: string, signal?: AbortSignal): Promise<T> {
@@ -16,7 +17,7 @@ async function fetchJson<T>(url: string, signal?: AbortSignal): Promise<T> {
       const body = (await res.json()) as { error?: string; notice?: string };
       message = body.notice || body.error || message;
     } catch {
-      // ignore json parse error
+      // ignore parse failure
     }
     throw new Error(message);
   }
@@ -31,9 +32,13 @@ export function getHomeFeed(refresh = false, signal?: AbortSignal): Promise<Home
 export interface DiscoverParams {
   category?: string;
   q?: string;
+  provider?: 'all' | VideoProvider;
+  orientation?: 'all' | 'vertical' | 'horizontal';
   order?: 'relevance' | 'date' | 'viewCount';
   duration?: 'any' | 'short' | 'medium' | 'long';
   shorts?: boolean;
+  page?: number;
+  pageToken?: string;
   refresh?: boolean;
 }
 
@@ -44,9 +49,13 @@ export function discoverVideos(
   const qs = new URLSearchParams();
   if (params.category) qs.set('category', params.category);
   if (params.q) qs.set('q', params.q);
+  if (params.provider && params.provider !== 'all') qs.set('provider', params.provider);
+  if (params.orientation && params.orientation !== 'all') qs.set('orientation', params.orientation);
   if (params.order) qs.set('order', params.order);
   if (params.duration) qs.set('duration', params.duration);
   if (params.shorts) qs.set('shorts', '1');
+  if (params.page && params.page > 1) qs.set('page', String(params.page));
+  if (params.pageToken) qs.set('pageToken', params.pageToken);
   if (params.refresh) qs.set('refresh', '1');
   return fetchJson<DiscoveryResponse>(`/api/videos/discover?${qs.toString()}`, signal);
 }
@@ -54,10 +63,12 @@ export function discoverVideos(
 export function getVideoDetail(
   videoId: string,
   category?: string,
+  provider?: VideoProvider,
   signal?: AbortSignal
 ): Promise<VideoDetailResponse> {
   const qs = new URLSearchParams({ id: videoId });
   if (category) qs.set('category', category);
+  if (provider) qs.set('provider', provider);
   return fetchJson<VideoDetailResponse>(`/api/videos/detail?${qs.toString()}`, signal);
 }
 

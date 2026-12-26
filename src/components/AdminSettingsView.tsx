@@ -729,13 +729,25 @@ export function AdminSettingsView({ onConfigChanged, discoveredPool }: AdminSett
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="rounded-3xl bg-[#111622] border border-white/[0.08] p-5 space-y-3">
             <h2 className="flex items-center gap-2 font-display font-bold text-base text-white">
-              <Activity className="w-4 h-4 text-[#A78BFA]" /> Live Service Status
+              <Activity className="w-4 h-4 text-[#A78BFA]" /> Three-Provider API Status
             </h2>
             <div className="space-y-2 text-xs sm:text-sm">
               <p className="flex items-center justify-between">
-                <span className="text-slate-400">YouTube Data API v3 Key</span>
-                <span className={`font-bold ${health?.youtubeConfigured ? 'text-emerald-300' : 'text-rose-300'}`}>
-                  {health?.youtubeConfigured ? 'Configured (Server-side)' : 'Missing'}
+                <span className="text-slate-400">YouTube Data API v3</span>
+                <span className={`font-bold ${health?.providers?.youtube ?? health?.youtubeConfigured ? 'text-emerald-300' : 'text-rose-300'}`}>
+                  {health?.providers?.youtube ?? health?.youtubeConfigured ? 'Active (Server-side)' : 'Missing Key'}
+                </span>
+              </p>
+              <p className="flex items-center justify-between">
+                <span className="text-slate-400">Pexels Video API</span>
+                <span className={`font-bold ${health?.providers?.pexels ? 'text-emerald-300' : 'text-amber-300'}`}>
+                  {health?.providers?.pexels ? 'Active (Server-side)' : 'Add PEXELS_API_KEY in Vercel'}
+                </span>
+              </p>
+              <p className="flex items-center justify-between">
+                <span className="text-slate-400">Pixabay Video API</span>
+                <span className={`font-bold ${health?.providers?.pixabay ? 'text-emerald-300' : 'text-amber-300'}`}>
+                  {health?.providers?.pixabay ? 'Active (Server-side)' : 'Add PIXABAY_API_KEY in Vercel'}
                 </span>
               </p>
               <p className="flex items-center justify-between">
@@ -745,8 +757,10 @@ export function AdminSettingsView({ onConfigChanged, discoveredPool }: AdminSett
                 </span>
               </p>
               <p className="flex items-center justify-between">
-                <span className="text-slate-400">Playback Provider</span>
-                <span className="font-semibold text-white">Official YouTube IFrame API</span>
+                <span className="text-slate-400">Relevance Engine</span>
+                <span className="font-semibold text-[#DDD6FE]">
+                  {health?.relevanceEngine || 'strict-ai-drama-v2'}
+                </span>
               </p>
             </div>
           </div>

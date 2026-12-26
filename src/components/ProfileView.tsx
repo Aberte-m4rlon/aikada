@@ -180,7 +180,7 @@ export function ProfileView({
           </p>
           <div className="flex flex-wrap gap-2">
             {categories
-              .filter((c) => !c.is_shorts && c.slug !== 'trending')
+              .filter((c) => !c.is_shorts && c.slug !== 'trending-dramas')
               .map((cat) => {
                 const active = preferences.preferred_categories.includes(cat.slug);
                 return (

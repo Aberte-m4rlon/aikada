@@ -12,94 +12,104 @@ export const DEFAULT_SETTINGS: AppSettings = {
 
 export const FALLBACK_CATEGORIES: CategoryConfig[] = [
   {
-    slug: 'trending',
-    name: 'Trending Now',
-    search_query: 'Pinoy AI drama OR AI animated short film',
+    slug: 'trending-dramas',
+    name: 'Trending AI Dramas',
+    search_query: '"AI generated drama" OR "AI Filipino drama" OR "Pinoy AI drama"',
     icon: 'flame',
-    description: 'Most popular AI stories trending across YouTube.',
+    description: 'Most-watched verified AI-generated dramas and viral stories.',
     is_active: true,
     is_shorts: false,
     sort_order: 1,
   },
   {
     slug: 'pinoy-drama',
-    name: 'Pinoy AI Drama',
-    search_query: 'Pinoy AI drama OR AI Filipino stories',
+    name: 'Popular Pinoy Dramas',
+    search_query: '"AI Filipino drama" OR "AI Pinoy story" OR "Tagalog AI drama"',
     icon: 'clapperboard',
-    description: 'Heartfelt Tagalog and Filipino AI dramas.',
+    description: 'Heartfelt Tagalog and Filipino AI story dramas.',
     is_active: true,
     is_shorts: false,
     sort_order: 2,
   },
   {
-    slug: 'comedy',
-    name: 'AI Comedy',
-    search_query: 'AI comedy videos',
-    icon: 'laugh',
-    description: 'Laugh-out-loud AI skits, parodies, and comedy stories.',
+    slug: 'ai-romance',
+    name: 'AI Romance',
+    search_query: '"AI love story" OR "AI romance drama" OR "Pinoy AI love story"',
+    icon: 'heart',
+    description: 'Emotional AI romance dramas and love stories.',
     is_active: true,
     is_shorts: false,
     sort_order: 3,
   },
   {
-    slug: 'revenge',
-    name: 'Revenge Stories',
-    search_query: 'AI revenge drama',
+    slug: 'ai-revenge',
+    name: 'AI Revenge',
+    search_query: '"AI revenge story" OR "AI revenge drama" OR "Pinoy AI revenge"',
     icon: 'swords',
-    description: 'High-stakes karma, betrayal, and comeback dramas.',
+    description: 'High-stakes karma, betrayal, and comeback AI dramas.',
     is_active: true,
     is_shorts: false,
     sort_order: 4,
   },
   {
-    slug: 'horror',
-    name: 'Horror Stories',
-    search_query: 'AI horror stories',
+    slug: 'ai-horror',
+    name: 'AI Horror Dramas',
+    search_query: '"AI horror story" OR "AI horror drama" OR "Tagalog AI horror story"',
     icon: 'ghost',
-    description: 'Chilling paranormal tales and nocturnal folklore.',
+    description: 'Chilling paranormal tales and AI horror dramas.',
     is_active: true,
     is_shorts: false,
     sort_order: 5,
   },
   {
-    slug: 'roblox',
-    name: 'Roblox AI',
-    search_query: 'Roblox Filipino stories',
-    icon: 'gamepad-2',
-    description: 'Roblox-styled Pinoy and AI storytelling adventures.',
+    slug: 'ai-family',
+    name: 'AI Family Stories',
+    search_query: '"AI family drama" OR "AI Filipino family story" OR "Tagalog AI family drama"',
+    icon: 'users',
+    description: 'Touching family sacrifices, secrets, and moral AI stories.',
     is_active: true,
     is_shorts: false,
     sort_order: 6,
   },
   {
-    slug: 'ai-movies',
-    name: 'AI Movies',
-    search_query: 'AI animated movies',
-    icon: 'film',
-    description: 'Full-length cinematic AI animated movies and features.',
+    slug: 'ai-school',
+    name: 'AI School Dramas',
+    search_query: '"AI school drama" OR "Pinoy AI school story" OR "AI high school drama"',
+    icon: 'graduation-cap',
+    description: 'Campus rivalries, friendships, and AI school dramas.',
     is_active: true,
     is_shorts: false,
     sort_order: 7,
   },
   {
-    slug: 'short-films',
-    name: 'AI Short Films',
-    search_query: 'AI short films',
-    icon: 'sparkles',
-    description: 'Award-style sci-fi, fantasy, and dramatic AI shorts.',
+    slug: 'roblox-drama',
+    name: 'Roblox AI Stories',
+    search_query: '"Roblox Tagalog story" OR "Roblox Pinoy drama" OR "Roblox AI story drama"',
+    icon: 'gamepad-2',
+    description: 'Roblox-styled Pinoy and Tagalog story dramas.',
     is_active: true,
     is_shorts: false,
     sort_order: 8,
   },
   {
+    slug: 'ai-mini-movies',
+    name: 'AI Mini Movies',
+    search_query: '"AI short movie" OR "AI animated drama" OR "AI drama full movie"',
+    icon: 'film',
+    description: 'Full-length cinematic AI short films and mini movies.',
+    is_active: true,
+    is_shorts: false,
+    sort_order: 9,
+  },
+  {
     slug: 'shorts',
-    name: 'AI Shorts',
+    name: 'AI Reels & Shorts',
     search_query: 'Pinoy AI drama shorts OR AI story shorts',
     icon: 'zap',
-    description: 'Bite-sized vertical AI stories built for swiping.',
+    description: 'Vertical 9:16 AI drama reels built for swiping.',
     is_active: true,
     is_shorts: true,
-    sort_order: 9,
+    sort_order: 10,
   },
 ];
 
@@ -119,10 +129,7 @@ export function isSupabaseConfigured(): boolean {
   return Boolean(url && key);
 }
 
-async function supabaseRest<T>(
-  path: string,
-  init: RequestInit = {}
-): Promise<T | null> {
+async function supabaseRest<T>(path: string, init: RequestInit = {}): Promise<T | null> {
   const { url, key } = getSupabaseEnv();
   if (!url || !key) return null;
 
@@ -167,9 +174,7 @@ export async function getAppSettings(): Promise<AppSettings> {
   if (!rows || rows.length === 0) return DEFAULT_SETTINGS;
 
   const map = new Map<string, unknown>();
-  for (const row of rows) {
-    map.set(row.key, row.value);
-  }
+  for (const row of rows) map.set(row.key, row.value);
 
   const safeSearchRaw = map.get('safe_search');
   const safeSearch =
@@ -268,9 +273,9 @@ export async function writeSupabaseCache(
   }
 }
 
-export async function readRecentCachedVideos(limit = 20): Promise<VideoItem[]> {
+export async function readRecentCachedVideos(limit = 40): Promise<VideoItem[]> {
   const rows = await supabaseRest<Array<{ payload: VideoItem[] }>>(
-    '/rest/v1/youtube_cache?order=fetched_at.desc&select=payload&limit=6'
+    '/rest/v1/youtube_cache?cache_key=like.v2:*&order=fetched_at.desc&select=payload&limit=12'
   );
   if (!rows) return [];
   const seen = new Set<string>();

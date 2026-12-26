@@ -1,16 +1,12 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
+import { fetchYouTubeCandidateById } from '../_lib/providers/youtube.js';
 import {
-  getActiveCategories,
-  getAppSettings,
-  readRecentCachedVideos,
-  readSupabaseCache,
-} from '../_lib/supabaseServer.js';
+  candidateToVideoItem,
+  deduplicateVideos,
+  evaluateVideoRelevance,
+} from '../_lib/relevance.js';
+import { getActiveCategories, readRecentCachedVideos } from '../_lib/supabaseServer.js';
 import type { VideoDetailResponse, VideoItem } from '../_lib/types.js';
-import {
-  cachedYouTubeFetch,
-  fetchYouTubeVideoById,
-  searchYouTubeVideos,
-} from '../_lib/youtube.js';
 
 function getSingleParam(val: string | string[] | undefined): string {
   if (Array.isArray(val)) return val[0] || '';
@@ -23,88 +19,89 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
-  const videoId = getSingleParam(req.query.id).trim();
-  const categorySlug = getSingleParam(req.query.category).trim().toLowerCase();
+  const rawId = getSingleParam(req.query.id).trim();
+  const providerParam = getSingleParam(req.query.provider).trim().toLowerCase();
+  const categorySlug = getSingleParam(req.query.category).trim().toLowerCase() || 'trending-dramas';
 
-  if (!/^[a-zA-Z0-9_-]{11}$/.test(videoId)) {
-    return res.status(400).json({ error: 'Invalid YouTube video ID' });
-  }
-
-  const [settings, categories] = await Promise.all([getAppSettings(), getActiveCategories()]);
+  const categories = await getActiveCategories();
   const matchedCategory = categories.find((c) => c.slug === categorySlug);
+  const ctx = {
+    categorySlug: matchedCategory?.slug || categorySlug,
+    categoryName: matchedCategory?.name || 'AI Drama',
+  };
 
-  const detailResult = await cachedYouTubeFetch(
-    `video:${videoId}`,
-    3600 * 6,
-    async () => {
-      const item = await fetchYouTubeVideoById(
-        videoId,
-        matchedCategory?.slug || 'featured',
-        matchedCategory?.name || 'AI Story'
-      );
-      return item ? [item] : [];
-    },
-    false
+  const recentPool = await readRecentCachedVideos(60);
+
+  let video: VideoItem | null = recentPool.find((v) => v.id === rawId) || null;
+
+  // Live lookup for YouTube IDs if not in recent cache (or to verify current embeddability)
+  const isYt = providerParam === 'youtube' || (!rawId.includes(':') && /^[a-zA-Z0-9_-]{11}$/.test(rawId));
+  if (isYt && /^[a-zA-Z0-9_-]{11}$/.test(rawId)) {
+    const candidate = await fetchYouTubeCandidateById(rawId);
+    if (candidate) {
+      const verdict = evaluateVideoRelevance(candidate, ctx);
+      // For direct watch lookup, return full metadata while keeping accurate aiVerified/aiLabel flag
+      video = candidateToVideoItem(candidate, ctx, {
+        ...verdict,
+        accepted: true,
+      });
+    }
+  }
+
+  if (!video) {
+    return res.status(404).json({
+      video: null,
+      episodes: [],
+      related: [],
+      cached: false,
+      stale: false,
+      notice: 'Video details were not found.',
+    });
+  }
+
+  // Build ordered Episode Navigation list from same seriesKey or same creator channel
+  const episodesPool = recentPool.filter((v) => {
+    if (v.id === video!.id) return false;
+    if (video!.seriesKey && v.seriesKey && v.seriesKey === video!.seriesKey) return true;
+    if (
+      video!.channelTitle &&
+      v.channelTitle.toLowerCase() === video!.channelTitle.toLowerCase() &&
+      v.provider === video!.provider
+    ) {
+      return true;
+    }
+    return false;
+  });
+
+  const episodes = deduplicateVideos(episodesPool)
+    .sort((a, b) => {
+      const epA = a.episodeNumber ?? 9999;
+      const epB = b.episodeNumber ?? 9999;
+      if (epA !== epB) return epA - epB;
+      const ta = a.publishedAt ? new Date(a.publishedAt).getTime() : 0;
+      const tb = b.publishedAt ? new Date(b.publishedAt).getTime() : 0;
+      return tb - ta;
+    })
+    .slice(0, 10);
+
+  // Build related verified AI dramas excluding current video & duplicate episodes
+  const episodeIds = new Set(episodes.map((e) => e.id));
+  const sameCategory = recentPool.filter(
+    (v) => v.id !== video!.id && !episodeIds.has(v.id) && v.categorySlug === video!.categorySlug
   );
-
-  const video: VideoItem | null = detailResult.videos[0] || null;
-
-  // Build related videos from matching category cache first to save API quota
-  let related: VideoItem[] = [];
-  if (matchedCategory) {
-    const catCacheKey = `cat:${matchedCategory.slug}:${settings.region_code}:${settings.safe_search}:${settings.max_results_per_category}:${encodeURIComponent(matchedCategory.search_query)}`;
-    const cachedCat = await readSupabaseCache(catCacheKey);
-    if (cachedCat?.payload?.length) {
-      related = cachedCat.payload.filter((v) => v.id !== videoId).slice(0, 10);
-    }
-  }
-
-  if (related.length < 4) {
-    const recentCached = await readRecentCachedVideos(14);
-    const seen = new Set([videoId, ...related.map((v) => v.id)]);
-    for (const v of recentCached) {
-      if (!seen.has(v.id)) {
-        seen.add(v.id);
-        related.push(v);
-        if (related.length >= 10) break;
-      }
-    }
-  }
-
-  if (related.length < 4 && video) {
-    const relatedQuery = matchedCategory?.search_query || `${video.title.split('|')[0].slice(0, 40)} AI`;
-    const relatedResult = await cachedYouTubeFetch(
-      `related:${videoId}`,
-      3600 * 6,
-      () =>
-        searchYouTubeVideos({
-          query: relatedQuery,
-          maxResults: 10,
-          regionCode: settings.region_code,
-          safeSearch: settings.safe_search,
-          categorySlug: video.categorySlug,
-          categoryName: video.categoryName,
-        }),
-      false
-    );
-    const seen = new Set([videoId, ...related.map((v) => v.id)]);
-    for (const v of relatedResult.videos) {
-      if (!seen.has(v.id)) {
-        seen.add(v.id);
-        related.push(v);
-      }
-    }
-  }
+  const otherVerified = recentPool.filter(
+    (v) => v.id !== video!.id && !episodeIds.has(v.id) && v.categorySlug !== video!.categorySlug
+  );
+  const related = deduplicateVideos([...sameCategory, ...otherVerified]).slice(0, 10);
 
   const response: VideoDetailResponse = {
     video,
-    related: related.slice(0, 10),
-    cached: detailResult.cached,
-    stale: detailResult.stale,
-    errorCode: detailResult.errorCode,
-    notice: detailResult.notice,
+    episodes,
+    related,
+    cached: false,
+    stale: false,
   };
 
-  res.setHeader('Cache-Control', 'public, s-maxage=900, stale-while-revalidate=3600');
+  res.setHeader('Cache-Control', 'public, s-maxage=600, stale-while-revalidate=1800');
   return res.status(200).json(response);
 }

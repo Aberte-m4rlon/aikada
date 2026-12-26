@@ -261,7 +261,8 @@ export function TopHeader({
                           <div className="min-w-0 flex-1">
                             <p className="text-xs font-semibold text-white line-clamp-1">{v.title}</p>
                             <p className="text-[11px] text-slate-400 truncate">
-                              {v.channelTitle} · {formatRelativeDate(v.publishedAt)}
+                              {v.channelTitle}
+                              {v.publishedAt ? ` · ${formatRelativeDate(v.publishedAt)}` : ''}
                             </p>
                           </div>
                         </button>

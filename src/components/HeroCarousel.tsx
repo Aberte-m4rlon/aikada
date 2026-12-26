@@ -184,16 +184,22 @@ export function HeroCarousel({ videos, onPlay, loading = false }: HeroCarouselPr
               {/* Overlay Content */}
               <div className="absolute inset-0 flex flex-col justify-end p-5 pb-12 sm:px-16 sm:pb-9 lg:px-20 lg:pb-10 max-w-4xl">
                 <div className="flex flex-wrap items-center gap-2 mb-3">
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#8B5CF6]/90 text-white text-[11px] font-bold uppercase tracking-wider shadow">
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full brand-gradient text-white text-[11px] font-bold uppercase tracking-wider shadow">
                     <Sparkles className="w-3 h-3" aria-hidden="true" />
-                    {video.badgeText || video.categoryName}
+                    {video.badgeText || video.aiLabel || video.categoryName}
                   </span>
-                  <span className="px-2.5 py-1 rounded-full bg-black/55 backdrop-blur-md border border-white/15 text-[11px] font-semibold text-slate-200">
-                    YouTube{video.duration ? ` · ${video.duration}` : ''}
+                  <span className="px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-md border border-white/15 text-[11px] font-semibold text-slate-200">
+                    {video.providerName || video.source}
+                    {video.duration ? ` · ${video.duration}` : ''}
                   </span>
+                  {video.episodeNumber && (
+                    <span className="px-2.5 py-1 rounded-full bg-[#EC4899]/85 text-[11px] font-bold text-white">
+                      Episode {video.episodeNumber}
+                    </span>
+                  )}
                 </div>
 
-                <h2 className="font-display font-extrabold text-xl sm:text-3xl lg:text-[2.15rem] text-white leading-[1.14] line-clamp-2 drop-shadow">
+                <h2 className="font-display font-extrabold text-xl sm:text-3xl lg:text-[2.2rem] text-white leading-[1.13] line-clamp-2 drop-shadow">
                   {video.title}
                 </h2>
 
@@ -205,8 +211,12 @@ export function HeroCarousel({ videos, onPlay, loading = false }: HeroCarouselPr
                       <span>{formatViewCount(video.viewCount)}</span>
                     </>
                   )}
-                  <span aria-hidden="true">•</span>
-                  <span>{formatRelativeDate(video.publishedAt)}</span>
+                  {video.publishedAt && (
+                    <>
+                      <span aria-hidden="true">•</span>
+                      <span>{formatRelativeDate(video.publishedAt)}</span>
+                    </>
+                  )}
                 </p>
 
                 <div className="mt-4 sm:mt-5 flex flex-wrap items-center gap-2.5">

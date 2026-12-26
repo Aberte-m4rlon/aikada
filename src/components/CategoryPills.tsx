@@ -8,14 +8,27 @@ interface CategoryPillsProps {
   onSelect: (slug: string) => void;
 }
 
+const SHORT_LABELS: Record<string, string> = {
+  'pinoy-drama': 'Pinoy Drama',
+  'ai-romance': 'Romance',
+  'ai-revenge': 'Revenge',
+  'ai-horror': 'Horror',
+  'ai-family': 'Family',
+  'ai-school': 'School',
+  'roblox-drama': 'Roblox Stories',
+  'ai-mini-movies': 'Mini Movies',
+};
+
 export function CategoryPills({ categories, selectedSlug, onSelect }: CategoryPillsProps) {
-  const pills = categories.filter((c) => c.is_active && !c.is_shorts && c.slug !== 'trending');
+  const pills = categories.filter(
+    (c) => c.is_active && !c.is_shorts && c.slug !== 'trending-dramas'
+  );
 
   return (
     <div
       className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 -mx-4 px-4 lg:mx-0 lg:px-0"
       role="tablist"
-      aria-label="Video categories"
+      aria-label="AI Drama categories"
     >
       <button
         type="button"
@@ -25,7 +38,7 @@ export function CategoryPills({ categories, selectedSlug, onSelect }: CategoryPi
         className={`shrink-0 inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs sm:text-sm font-semibold transition-all cursor-pointer whitespace-nowrap min-h-[38px] ${
           selectedSlug === 'all'
             ? 'brand-gradient text-white brand-glow'
-            : 'bg-[#171D28] text-slate-300 border border-white/[0.07] hover:bg-[#1E2636] hover:text-white'
+            : 'bg-[#111520] text-slate-300 border border-white/[0.08] hover:bg-[#192030] hover:text-white'
         }`}
       >
         <Flame className="w-4 h-4" aria-hidden="true" />
@@ -34,6 +47,7 @@ export function CategoryPills({ categories, selectedSlug, onSelect }: CategoryPi
 
       {pills.map((cat) => {
         const active = selectedSlug === cat.slug;
+        const label = SHORT_LABELS[cat.slug] || cat.name;
         return (
           <button
             key={cat.slug}
@@ -44,11 +58,11 @@ export function CategoryPills({ categories, selectedSlug, onSelect }: CategoryPi
             className={`shrink-0 inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs sm:text-sm font-semibold transition-all cursor-pointer whitespace-nowrap min-h-[38px] ${
               active
                 ? 'brand-gradient text-white brand-glow'
-                : 'bg-[#171D28] text-slate-300 border border-white/[0.07] hover:bg-[#1E2636] hover:text-white'
+                : 'bg-[#111520] text-slate-300 border border-white/[0.08] hover:bg-[#192030] hover:text-white'
             }`}
           >
             <CategoryIcon name={cat.icon} className="w-3.5 h-3.5" />
-            {cat.name.replace(/^AI\s+/i, (m) => (cat.slug === 'ai-movies' ? m : '')).replace(/\s+Stories$/i, '')}
+            {label}
           </button>
         );
       })}
