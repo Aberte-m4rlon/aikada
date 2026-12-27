@@ -121,7 +121,7 @@ export function HeroCarousel({
     <section
       aria-roledescription="carousel"
       aria-label="Featured AI Dramas"
-      className="relative rounded-3xl overflow-hidden border border-white/[0.08] bg-[#111218] shadow-2xl"
+      className="relative rounded-3xl overflow-hidden border border-white/[0.08] bg-[#141419] shadow-2xl"
     >
       {slides.length > 1 && (
         <div className="hidden sm:flex pointer-events-none absolute inset-y-0 inset-x-3 z-20 items-center justify-between">
@@ -129,7 +129,7 @@ export function HeroCarousel({
             type="button"
             onClick={() => scrollToSlide(activeIndex - 1)}
             aria-label="Previous featured drama"
-            className="pointer-events-auto inline-flex items-center justify-center w-10 h-10 rounded-full bg-black/60 hover:bg-[#E50914] backdrop-blur-md border border-white/15 text-white transition cursor-pointer"
+            className="pointer-events-auto inline-flex items-center justify-center w-10 h-10 rounded-full bg-black/60 hover:bg-[#FE2C55] backdrop-blur-md border border-white/15 text-white transition cursor-pointer"
           >
             <ChevronLeft className="w-5 h-5" />
           </button>
@@ -137,7 +137,7 @@ export function HeroCarousel({
             type="button"
             onClick={() => scrollToSlide(activeIndex + 1)}
             aria-label="Next featured drama"
-            className="pointer-events-auto inline-flex items-center justify-center w-10 h-10 rounded-full bg-black/60 hover:bg-[#E50914] backdrop-blur-md border border-white/15 text-white transition cursor-pointer"
+            className="pointer-events-auto inline-flex items-center justify-center w-10 h-10 rounded-full bg-black/60 hover:bg-[#FE2C55] backdrop-blur-md border border-white/15 text-white transition cursor-pointer"
           >
             <ChevronRight className="w-5 h-5" />
           </button>
@@ -173,28 +173,26 @@ export function HeroCarousel({
                 className="absolute inset-0 w-full h-full object-cover object-center scale-[1.03]"
               />
 
-              {/* Rich dark charcoal & crimson ambient cinema scrims */}
               <div
                 aria-hidden="true"
-                className="absolute inset-0 bg-gradient-to-t from-[#09090C] via-[#09090C]/60 to-black/25"
+                className="absolute inset-0 bg-gradient-to-t from-[#0B0B0E] via-[#0B0B0E]/60 to-black/25"
               />
               <div
                 aria-hidden="true"
-                className="absolute inset-0 bg-gradient-to-r from-[#09090C] via-[#09090C]/75 to-transparent"
+                className="absolute inset-0 bg-gradient-to-r from-[#0B0B0E] via-[#0B0B0E]/75 to-transparent"
               />
               <div
                 aria-hidden="true"
-                className="absolute -bottom-24 -left-16 w-96 h-96 rounded-full bg-[#E50914]/20 blur-3xl"
+                className="absolute -bottom-24 -left-16 w-96 h-96 rounded-full bg-[#FE2C55]/20 blur-3xl"
               />
 
               {/* Foreground Poster + Promotional Copy */}
               <div className="relative z-10 h-full flex items-end md:items-center gap-6 lg:gap-8 p-5 pb-12 sm:px-16 sm:pb-10 lg:px-20">
-                {/* Floating Tall Poster on Tablet/Desktop */}
                 <button
                   type="button"
                   onClick={() => onOpenDetails(video)}
                   aria-label={`Open ${video.title} details`}
-                  className="hidden md:block w-40 lg:w-48 aspect-[2/3] rounded-2xl overflow-hidden shrink-0 border border-white/15 shadow-[0_20px_50px_rgba(0,0,0,0.85)] hover:scale-[1.02] transition-transform cursor-pointer bg-[#14151C]"
+                  className="hidden md:block w-40 lg:w-48 aspect-[2/3] rounded-2xl overflow-hidden shrink-0 border border-white/15 shadow-[0_20px_50px_rgba(0,0,0,0.85)] hover:scale-[1.02] transition-transform cursor-pointer bg-[#141419]"
                 >
                   <img
                     src={video.thumbnailHigh || video.thumbnail}
@@ -242,7 +240,7 @@ export function HeroCarousel({
                       </>
                     )}
                     <span aria-hidden="true">•</span>
-                    <span className="text-[#FB7185] font-semibold">
+                    <span className="text-[#FF6B85] font-semibold">
                       {video.providerName || video.source}
                     </span>
                   </p>
@@ -273,7 +271,7 @@ export function HeroCarousel({
                       aria-label={saved ? 'Remove from saved dramas' : 'Save drama'}
                       className={`inline-flex items-center justify-center w-10 h-10 sm:w-11 sm:h-11 rounded-full border backdrop-blur-md transition cursor-pointer ${
                         saved
-                          ? 'bg-[#E50914] border-[#E50914] text-white'
+                          ? 'bg-[#FE2C55] border-[#FE2C55] text-white'
                           : 'bg-black/45 border-white/20 text-white hover:bg-white/15'
                       }`}
                     >

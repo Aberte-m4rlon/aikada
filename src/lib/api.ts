@@ -64,11 +64,13 @@ export function getVideoDetail(
   videoId: string,
   category?: string,
   provider?: VideoProvider,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  verify?: boolean
 ): Promise<VideoDetailResponse> {
   const qs = new URLSearchParams({ id: videoId });
   if (category) qs.set('category', category);
   if (provider) qs.set('provider', provider);
+  if (verify) qs.set('verify', '1');
   return fetchJson<VideoDetailResponse>(`/api/videos/detail?${qs.toString()}`, signal);
 }
 

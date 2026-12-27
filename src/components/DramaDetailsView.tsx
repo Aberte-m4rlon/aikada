@@ -2,13 +2,17 @@ import { useEffect, useState } from 'react';
 import {
   ArrowLeft,
   Bookmark,
+  Check,
   CheckCircle2,
   Clock,
   ExternalLink,
+  Heart,
   ListVideo,
+  MessageCircle,
   Play,
   Share2,
   Sparkles,
+  UserPlus,
   Youtube,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
@@ -25,8 +29,9 @@ interface DramaDetailsViewProps {
   video: VideoItem;
   relatedFallback: VideoItem[];
   onBack: () => void;
-  onPlay: (video: VideoItem) => void;
+  onPlay: (video: VideoItem, queue?: VideoItem[]) => void;
   onOpenDetails: (video: VideoItem) => void;
+  onOpenComments: (video: VideoItem) => void;
 }
 
 export function DramaDetailsView({
@@ -35,21 +40,33 @@ export function DramaDetailsView({
   onBack,
   onPlay,
   onOpenDetails,
+  onOpenComments,
 }: DramaDetailsViewProps) {
-  const { isFavorite, toggleFavorite, getProgress, pushToast } = useApp();
+  const {
+    isFavorite,
+    toggleFavorite,
+    isLiked,
+    toggleLike,
+    isFollowingCreator,
+    toggleFollowCreator,
+    getProgress,
+    pushToast,
+  } = useApp();
+
   const [liveVideo, setLiveVideo] = useState<VideoItem>(video);
   const [episodes, setEpisodes] = useState<VideoItem[]>([]);
   const [related, setRelated] = useState<VideoItem[]>(
-    relatedFallback.filter((v) => v.id !== video.id).slice(0, 10)
+    relatedFallback.filter((v) => v.id !== video.id).slice(0, 12)
   );
   const [loadingEpisodes, setLoadingEpisodes] = useState(true);
   const [synopsisExpanded, setSynopsisExpanded] = useState(false);
 
+  // Key strictly on identity fields so UI toggles (Read more / Follow / Save) never reset
   useEffect(() => {
     setSynopsisExpanded(false);
     setLiveVideo(video);
     setEpisodes([]);
-    setRelated(relatedFallback.filter((v) => v.id !== video.id).slice(0, 10));
+    setRelated(relatedFallback.filter((v) => v.id !== video.id).slice(0, 12));
     setLoadingEpisodes(true);
 
     const controller = new AbortController();
@@ -71,6 +88,8 @@ export function DramaDetailsView({
   }, [video.id, video.categorySlug, video.provider]);
 
   const saved = isFavorite(liveVideo.id);
+  const liked = isLiked(liveVideo.id);
+  const followed = isFollowingCreator(liveVideo.channelTitle);
   const progress = getProgress(liveVideo.id);
   const hasResume =
     progress &&
@@ -100,44 +119,62 @@ export function DramaDetailsView({
 
   return (
     <div className="space-y-8">
-      {/* Back / Breadcrumb Header */}
+      {/* Sticky Top Action Bar */}
       <div className="flex items-center justify-between gap-3">
         <button
           type="button"
           onClick={onBack}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#181A22] hover:bg-[#252834] border border-white/10 text-xs sm:text-sm font-bold text-white transition cursor-pointer"
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#1D1D24] hover:bg-[#262630] border border-white/10 text-xs sm:text-sm font-bold text-white transition cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4" />
           Back
         </button>
 
-        <span className="text-xs font-semibold text-zinc-400 truncate">
-          {liveVideo.categoryName} · {providerName}
-        </span>
+        <div className="flex items-center gap-2 min-w-0">
+          <span className="hidden sm:inline text-xs font-semibold text-zinc-400 truncate">
+            {liveVideo.categoryName} · {providerName}
+          </span>
+          <button
+            type="button"
+            onClick={() => void handleShare()}
+            aria-label="Share drama"
+            className="w-9 h-9 rounded-full bg-[#1D1D24] hover:bg-[#262630] border border-white/10 text-white flex items-center justify-center cursor-pointer"
+          >
+            <Share2 className="w-4 h-4" />
+          </button>
+          <a
+            href={sourceUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`Open on ${providerName}`}
+            className="w-9 h-9 rounded-full bg-[#1D1D24] hover:bg-[#262630] border border-white/10 text-zinc-200 flex items-center justify-center"
+          >
+            <ExternalLink className="w-4 h-4" />
+          </a>
+        </div>
       </div>
 
-      {/* Cinematic Two-Column Drama Details Hero */}
-      <section className="relative rounded-3xl overflow-hidden bg-[#111218] border border-white/[0.08] shadow-2xl">
-        {/* Blurred Backdrop */}
+      {/* PineDrama Cinematic Cover Hero */}
+      <section className="relative rounded-3xl overflow-hidden bg-[#141419] border border-white/[0.08] shadow-2xl">
         <img
           src={liveVideo.thumbnailHigh || liveVideo.thumbnail}
           alt=""
           aria-hidden="true"
-          className="absolute inset-0 w-full h-full object-cover opacity-30 blur-xl scale-110"
+          className="absolute inset-0 w-full h-full object-cover opacity-30 blur-2xl scale-110"
         />
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-t from-[#09090C] via-[#09090C]/80 to-[#09090C]/65"
+          className="absolute inset-0 bg-gradient-to-t from-[#0B0B0E] via-[#0B0B0E]/82 to-[#0B0B0E]/65"
         />
 
         <div className="relative z-10 p-5 sm:p-8 lg:p-10 grid grid-cols-1 md:grid-cols-12 gap-6 lg:gap-9 items-start">
-          {/* Tall Cinematic Poster */}
-          <div className="md:col-span-4 lg:col-span-3 mx-auto md:mx-0 w-52 sm:w-60 md:w-full">
+          {/* Tall 2:3 Poster Cover */}
+          <div className="md:col-span-4 lg:col-span-3 mx-auto md:mx-0 w-48 sm:w-56 md:w-full">
             <button
               type="button"
-              onClick={() => onPlay(liveVideo)}
-              aria-label={`Play ${liveVideo.title}`}
-              className="group relative block w-full aspect-[2/3] rounded-2xl overflow-hidden border border-white/15 shadow-[0_24px_60px_rgba(0,0,0,0.85)] bg-[#14151C] cursor-pointer"
+              onClick={() => onPlay(liveVideo, fullEpisodeList)}
+              aria-label={`Start watching ${liveVideo.title}`}
+              className="group relative block w-full aspect-[2/3] rounded-2xl overflow-hidden border border-white/15 shadow-[0_24px_60px_rgba(0,0,0,0.85)] bg-[#0B0B0E] cursor-pointer"
             >
               <img
                 src={liveVideo.thumbnailHigh || liveVideo.thumbnail}
@@ -157,15 +194,15 @@ export function DramaDetailsView({
             </button>
           </div>
 
-          {/* Drama Metadata & Actions */}
-          <div className="md:col-span-8 lg:col-span-9 space-y-5">
+          {/* Metadata, Creator Follow & Actions */}
+          <div className="md:col-span-8 lg:col-span-9 space-y-4">
             <div className="flex flex-wrap items-center gap-2">
               <span className="px-3 py-1 rounded-full brand-gradient text-white text-xs font-extrabold uppercase tracking-wider">
                 {liveVideo.aiLabel || liveVideo.categoryName}
               </span>
               {liveVideo.aiVerified === true && (
-                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/10 border border-white/15 text-xs font-bold text-white">
-                  <Sparkles className="w-3.5 h-3.5 text-[#FB923C]" />
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#FFB800]/15 border border-[#FFB800]/35 text-xs font-bold text-[#FFB800]">
+                  <Sparkles className="w-3.5 h-3.5" />
                   Verified AI Drama
                 </span>
               )}
@@ -173,7 +210,7 @@ export function DramaDetailsView({
                 {fullEpisodeList.length} {fullEpisodeList.length === 1 ? 'Episode' : 'Episodes'}
               </span>
               <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-black/55 border border-white/10 text-xs font-semibold text-zinc-200">
-                {providerName === 'YouTube' && <Youtube className="w-3.5 h-3.5 text-[#E50914]" />}
+                {providerName === 'YouTube' && <Youtube className="w-3.5 h-3.5 text-[#FE2C55]" />}
                 {providerName}
               </span>
             </div>
@@ -182,25 +219,36 @@ export function DramaDetailsView({
               {liveVideo.title}
             </h1>
 
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs sm:text-sm text-zinc-300">
-              <span className="inline-flex items-center gap-1.5 font-bold text-white">
-                {liveVideo.channelTitle}
-                {liveVideo.aiVerified === true && (
-                  <CheckCircle2 className="w-4 h-4 text-[#FB7185]" />
-                )}
-              </span>
-              {liveVideo.viewCount !== null && (
-                <>
-                  <span>•</span>
-                  <span>{formatViewCount(liveVideo.viewCount)}</span>
-                </>
-              )}
-              {liveVideo.publishedAt && (
-                <>
-                  <span>•</span>
-                  <span>{formatExactDate(liveVideo.publishedAt)}</span>
-                </>
-              )}
+            {/* Creator Row + Follow Button */}
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-full bg-gradient-to-br from-[#FE2C55] to-[#FF6B5B] flex items-center justify-center text-xs font-extrabold text-white">
+                  {(liveVideo.channelTitle || 'A').charAt(0).toUpperCase()}
+                </div>
+                <div>
+                  <p className="text-sm font-bold text-white inline-flex items-center gap-1">
+                    {liveVideo.channelTitle}
+                    {liveVideo.aiVerified && <CheckCircle2 className="w-3.5 h-3.5 text-[#FE2C55]" />}
+                  </p>
+                  <p className="text-[11px] text-zinc-400">
+                    {liveVideo.viewCount !== null ? formatViewCount(liveVideo.viewCount) : 'AI Creator'}
+                    {liveVideo.publishedAt ? ` · ${formatExactDate(liveVideo.publishedAt)}` : ''}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                aria-pressed={followed}
+                onClick={() => void toggleFollowCreator(liveVideo.channelTitle, liveVideo)}
+                className={`inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-bold transition cursor-pointer ${
+                  followed
+                    ? 'bg-white/12 border border-white/20 text-white'
+                    : 'bg-[#FE2C55] hover:bg-[#FF3F66] text-white'
+                }`}
+              >
+                {followed ? <Check className="w-3.5 h-3.5" /> : <UserPlus className="w-3.5 h-3.5" />}
+                {followed ? 'Following' : 'Follow'}
+              </button>
             </div>
 
             {(() => {
@@ -225,7 +273,7 @@ export function DramaDetailsView({
                     <button
                       type="button"
                       onClick={() => setSynopsisExpanded((v) => !v)}
-                      className="text-xs font-bold text-[#FB7185] hover:text-white transition cursor-pointer"
+                      className="text-xs font-bold text-[#FF6B85] hover:text-white transition cursor-pointer"
                     >
                       {synopsisExpanded ? 'Show less' : 'Read more'}
                     </button>
@@ -234,13 +282,13 @@ export function DramaDetailsView({
               );
             })()}
 
-            {/* Action Buttons */}
-            <div className="flex flex-wrap items-center gap-3 pt-2">
+            {/* Primary CTA + Secondary Social Actions */}
+            <div className="flex flex-wrap items-center gap-2.5 pt-2">
               {hasResume ? (
                 <>
                   <button
                     type="button"
-                    onClick={() => onPlay(liveVideo)}
+                    onClick={() => onPlay(liveVideo, fullEpisodeList)}
                     className="inline-flex items-center gap-2 px-7 py-3 rounded-full brand-gradient text-white text-sm font-extrabold brand-glow hover:brightness-110 transition cursor-pointer"
                   >
                     <Clock className="w-4 h-4" />
@@ -248,21 +296,21 @@ export function DramaDetailsView({
                   </button>
                   <button
                     type="button"
-                    onClick={() => onPlay(liveVideo)}
+                    onClick={() => onPlay(liveVideo, fullEpisodeList)}
                     className="inline-flex items-center gap-2 px-5 py-3 rounded-full bg-white/12 hover:bg-white/20 border border-white/20 text-white text-sm font-bold transition cursor-pointer"
                   >
                     <Play className="w-4 h-4 fill-current" />
-                    Play
+                    Start Ep 1
                   </button>
                 </>
               ) : (
                 <button
                   type="button"
-                  onClick={() => onPlay(liveVideo)}
+                  onClick={() => onPlay(liveVideo, fullEpisodeList)}
                   className="inline-flex items-center gap-2 px-8 py-3 rounded-full brand-gradient text-white text-sm font-extrabold brand-glow hover:brightness-110 transition cursor-pointer"
                 >
                   <Play className="w-4 h-4 fill-current" />
-                  Play Now
+                  Start Watching
                 </button>
               )}
 
@@ -270,34 +318,38 @@ export function DramaDetailsView({
                 type="button"
                 onClick={() => void toggleFavorite(liveVideo)}
                 aria-pressed={saved}
-                className={`inline-flex items-center gap-2 px-5 py-3 rounded-full text-sm font-bold border transition cursor-pointer ${
+                className={`inline-flex items-center gap-2 px-4 py-3 rounded-full text-sm font-bold border transition cursor-pointer ${
                   saved
-                    ? 'bg-[#E50914]/25 border-[#E50914]/60 text-rose-200'
-                    : 'bg-[#181A22] border-white/15 text-white hover:bg-[#252834]'
+                    ? 'bg-[#FFB800]/20 border-[#FFB800]/55 text-[#FFB800]'
+                    : 'bg-[#1D1D24] border-white/12 text-white hover:bg-[#262630]'
                 }`}
               >
                 <Bookmark className={`w-4 h-4 ${saved ? 'fill-current' : ''}`} />
-                {saved ? 'Saved' : 'Save Drama'}
+                {saved ? 'Saved' : 'Save'}
               </button>
 
               <button
                 type="button"
-                onClick={() => void handleShare()}
-                className="inline-flex items-center gap-2 px-4 py-3 rounded-full bg-[#181A22] border border-white/15 text-sm font-semibold text-white hover:bg-[#252834] transition cursor-pointer"
+                onClick={() => void toggleLike(liveVideo)}
+                aria-pressed={liked}
+                className={`inline-flex items-center gap-2 px-4 py-3 rounded-full text-sm font-bold border transition cursor-pointer ${
+                  liked
+                    ? 'bg-[#FE2C55]/20 border-[#FE2C55]/55 text-[#FF8DA1]'
+                    : 'bg-[#1D1D24] border-white/12 text-white hover:bg-[#262630]'
+                }`}
               >
-                <Share2 className="w-4 h-4" />
-                Share
+                <Heart className={`w-4 h-4 ${liked ? 'fill-current' : ''}`} />
+                {liked ? 'Liked' : 'Like'}
               </button>
 
-              <a
-                href={sourceUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 px-4 py-3 rounded-full bg-black/50 border border-white/10 text-sm font-semibold text-zinc-300 hover:text-white hover:bg-black/75 transition"
+              <button
+                type="button"
+                onClick={() => onOpenComments(liveVideo)}
+                className="inline-flex items-center gap-2 px-4 py-3 rounded-full bg-[#1D1D24] border border-white/12 text-sm font-bold text-white hover:bg-[#262630] transition cursor-pointer"
               >
-                <ExternalLink className="w-4 h-4" />
-                {providerName}
-              </a>
+                <MessageCircle className="w-4 h-4 text-[#FE2C55]" />
+                Comments
+              </button>
             </div>
 
             <p className="text-[11px] text-zinc-400 pt-1">
@@ -308,18 +360,41 @@ export function DramaDetailsView({
         </div>
       </section>
 
-      {/* Episode List */}
+      {/* PineDrama Numbered Episode Selector Tiles + Episode Cards */}
       <section className="space-y-4">
         <div className="flex items-center justify-between gap-2">
           <h2 className="flex items-center gap-2 font-display font-extrabold text-xl text-white">
-            <ListVideo className="w-5 h-5 text-[#F43F5E]" />
+            <ListVideo className="w-5 h-5 text-[#FE2C55]" />
             Episodes ({fullEpisodeList.length})
           </h2>
           {loadingEpisodes && (
-            <span className="text-xs text-zinc-400">Checking more episodes...</span>
+            <span className="text-xs text-zinc-400">Loading series episodes...</span>
           )}
         </div>
 
+        {/* Numbered Quick-Jump Tiles */}
+        <div className="flex flex-wrap gap-2">
+          {fullEpisodeList.map((ep, idx) => {
+            const isCurrent = ep.id === liveVideo.id;
+            return (
+              <button
+                key={`tile-${ep.id}`}
+                type="button"
+                onClick={() => onPlay(ep, fullEpisodeList)}
+                aria-label={`Play episode ${ep.episodeNumber || idx + 1}: ${ep.title}`}
+                className={`w-12 h-11 rounded-xl font-display font-extrabold text-sm tabular-nums transition cursor-pointer border ${
+                  isCurrent
+                    ? 'brand-gradient border-[#FE2C55] text-white brand-glow'
+                    : 'bg-[#1D1D24] border-white/[0.08] text-zinc-200 hover:bg-[#262630] hover:text-white'
+                }`}
+              >
+                {ep.episodeNumber || idx + 1}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Episode Detail List */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
           {fullEpisodeList.map((ep, idx) => {
             const epProgress = getProgress(ep.id);
@@ -332,14 +407,14 @@ export function DramaDetailsView({
               <button
                 key={ep.id}
                 type="button"
-                onClick={() => onPlay(ep)}
+                onClick={() => onPlay(ep, fullEpisodeList)}
                 className={`group flex items-center gap-3.5 p-2.5 rounded-2xl border text-left transition cursor-pointer ${
                   isCurrent
-                    ? 'bg-[#E50914]/15 border-[#E50914]/50'
-                    : 'bg-[#14151C] border-white/[0.06] hover:bg-[#1C1E28] hover:border-white/15'
+                    ? 'bg-[#FE2C55]/15 border-[#FE2C55]/50'
+                    : 'bg-[#141419] border-white/[0.06] hover:bg-[#1D1D24] hover:border-white/15'
                 }`}
               >
-                <div className="relative w-28 aspect-video rounded-xl overflow-hidden bg-[#09090C] shrink-0">
+                <div className="relative w-28 aspect-video rounded-xl overflow-hidden bg-[#0B0B0E] shrink-0">
                   <img
                     src={ep.thumbnail}
                     alt=""
@@ -362,11 +437,11 @@ export function DramaDetailsView({
                 </div>
 
                 <div className="min-w-0 flex-1">
-                  <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#FB7185]">
+                  <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#FF6B85]">
                     {ep.episodeNumber ? `Episode ${ep.episodeNumber}` : `Part ${idx + 1}`}
                     {isCurrent && ' · Selected'}
                   </p>
-                  <p className="mt-0.5 text-xs sm:text-sm font-bold text-white line-clamp-2 group-hover:text-[#FDA4AF]">
+                  <p className="mt-0.5 text-xs sm:text-sm font-bold text-white line-clamp-2 group-hover:text-[#FF8DA1]">
                     {ep.title}
                   </p>
                   <p className="mt-1 text-[11px] text-zinc-400 truncate">
@@ -384,9 +459,9 @@ export function DramaDetailsView({
         title="Recommended Dramas"
         icon="sparkles"
         videos={related}
-        onPlay={onPlay}
+        onPlay={(v) => onPlay(v, related)}
         onOpenDetails={onOpenDetails}
-        limit={10}
+        limit={12}
       />
     </div>
   );

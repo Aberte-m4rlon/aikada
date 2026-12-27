@@ -1,13 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
   <defs>
-    <linearGradient id="aikadaCrimson" x1="8" y1="8" x2="56" y2="56" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#E50914" />
-      <stop offset="55%" stop-color="#F43F5E" />
-      <stop offset="100%" stop-color="#F97316" />
+    <linearGradient id="aikadaPine" x1="8" y1="8" x2="56" y2="56" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FE2C55" />
+      <stop offset="55%" stop-color="#FF4D6D" />
+      <stop offset="100%" stop-color="#FF6B5B" />
     </linearGradient>
   </defs>
-  <rect width="64" height="64" rx="16" fill="#09090C" />
-  <rect x="7" y="7" width="50" height="50" rx="14" fill="url(#aikadaCrimson)" />
-  <rect x="19" y="19" width="3.8" height="26" rx="1.9" fill="#FFFFFF" fill-opacity="0.7" />
+  <rect width="64" height="64" rx="16" fill="#000000" />
+  <rect x="7" y="7" width="50" height="50" rx="14" fill="url(#aikadaPine)" />
+  <rect x="19" y="19" width="3.8" height="26" rx="1.9" fill="#FFFFFF" fill-opacity="0.72" />
   <path d="M27.5 19.6c0-1.65 1.8-2.66 3.22-1.8l16.2 9.8c1.36.83 1.36 2.81 0 3.64l-16.2 9.8c-1.42.86-3.22-.15-3.22-1.8V19.6Z" fill="#FFFFFF" />
 </svg>

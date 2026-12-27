@@ -8,8 +8,8 @@
   "display": "standalone",
   "display_override": ["standalone", "minimal-ui"],
   "orientation": "portrait-primary",
-  "background_color": "#09090C",
-  "theme_color": "#09090C",
+  "background_color": "#000000",
+  "theme_color": "#000000",
   "lang": "en",
   "dir": "ltr",
   "categories": ["entertainment", "video"],
@@ -35,24 +35,31 @@
   ],
   "shortcuts": [
     {
-      "name": "AI Shorts",
-      "short_name": "Shorts",
-      "description": "Browse vertical AI short videos",
-      "url": "/?view=shorts",
+      "name": "For You Feed",
+      "short_name": "Home",
+      "description": "Watch vertical AI short dramas",
+      "url": "/?view=home",
       "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     },
     {
-      "name": "Explore Stories",
-      "short_name": "Explore",
-      "description": "Search and filter AI-generated videos",
-      "url": "/?view=explore",
+      "name": "Discover Dramas",
+      "short_name": "Discover",
+      "description": "Search and filter AI-generated dramas",
+      "url": "/?view=discover",
       "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     },
     {
-      "name": "Favorites",
-      "short_name": "Favorites",
-      "description": "Open your saved favorites",
-      "url": "/?view=favorites",
+      "name": "Inbox",
+      "short_name": "Inbox",
+      "description": "Check new episodes and notifications",
+      "url": "/?view=inbox",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Library",
+      "short_name": "Library",
+      "description": "Open your saved dramas and watch history",
+      "url": "/?view=library",
       "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     }
   ]

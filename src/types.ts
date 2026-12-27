@@ -151,10 +151,22 @@ export interface DiscoveryResponse {
   youtubeConfigured: boolean;
 }
 
+export interface VideoVerificationInfo {
+  accepted: boolean;
+  score: number;
+  aiVerified: boolean;
+  aiLabel: string;
+  reason: string;
+  embeddable: boolean;
+  ageRestricted: boolean;
+  privacyStatus: string;
+}
+
 export interface VideoDetailResponse {
   video: VideoItem | null;
   episodes: VideoItem[];
   related: VideoItem[];
+  verification?: VideoVerificationInfo;
   cached: boolean;
   stale: boolean;
   errorCode?: string;
@@ -182,7 +194,7 @@ export interface UserProfile {
   avatar_url: string | null;
   role: 'user' | 'admin';
   created_at: string;
-  updated_at: string;
+  updated_at?: string;
 }
 
 export interface UserPreferences {
@@ -206,14 +218,52 @@ export interface FavoriteEntry {
   createdAt: string;
 }
 
+export interface LikeEntry {
+  videoId: string;
+  video: VideoItem;
+  createdAt: string;
+}
+
+export interface FollowEntry {
+  creatorKey: string;
+  creatorName: string;
+  sampleVideo?: VideoItem | null;
+  createdAt: string;
+}
+
+export interface CommentEntry {
+  id: string;
+  videoId: string;
+  userId?: string | null;
+  authorName: string;
+  body: string;
+  likesCount: number;
+  createdAt: string;
+  localOnly?: boolean;
+}
+
+export type NotificationCategory = 'system' | 'episode' | 'follow' | 'activity';
+
+export interface NotificationEntry {
+  id: string;
+  category: NotificationCategory;
+  title: string;
+  body: string;
+  videoData?: VideoItem | null;
+  isRead: boolean;
+  createdAt: string;
+  dedupeKey?: string;
+}
+
+export type AuthMode = 'signin' | 'signup' | 'forgot';
+
 export type AppView =
   | 'home'
-  | 'explore'
-  | 'shorts'
-  | 'movies'
+  | 'discover'
   | 'details'
-  | 'library'
-  | 'history'
-  | 'favorites'
+  | 'player'
+  | 'inbox'
   | 'profile'
+  | 'library'
+  | 'auth'
   | 'admin';

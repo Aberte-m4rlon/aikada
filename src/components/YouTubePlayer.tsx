@@ -15,6 +15,15 @@ import { useYouTubeIframeApi, type YTPlayerInstance } from '../hooks/useYouTubeI
 import { formatDurationSeconds } from '../lib/format';
 import type { VideoItem } from '../types';
 
+export interface PlaybackStateSnapshot {
+  ready: boolean;
+  playing: boolean;
+  currentTime: number;
+  duration: number;
+  captionsOn: boolean;
+  muted: boolean;
+}
+
 interface YouTubePlayerProps {
   video: VideoItem;
   startSeconds?: number;
@@ -22,9 +31,11 @@ interface YouTubePlayerProps {
   muted?: boolean;
   vertical?: boolean;
   showCustomControls?: boolean;
+  hideVerticalBar?: boolean;
   onProgress?: (seconds: number, duration: number) => void;
   onEnded?: () => void;
   onNext?: () => void;
+  onPlaybackState?: (state: PlaybackStateSnapshot) => void;
   playerRefOut?: (player: YTPlayerInstance | null) => void;
 }
 
@@ -51,9 +62,11 @@ export function YouTubePlayer({
   muted = false,
   vertical = false,
   showCustomControls = true,
+  hideVerticalBar = false,
   onProgress,
   onEnded,
   onNext,
+  onPlaybackState,
   playerRefOut,
 }: YouTubePlayerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -61,8 +74,10 @@ export function YouTubePlayer({
   const playerRef = useRef<YTPlayerInstance | null>(null);
   const progressCbRef = useRef(onProgress);
   const endedCbRef = useRef(onEnded);
+  const stateCbRef = useRef(onPlaybackState);
   progressCbRef.current = onProgress;
   endedCbRef.current = onEnded;
+  stateCbRef.current = onPlaybackState;
 
   const { yt, failed: apiFailed } = useYouTubeIframeApi();
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -360,13 +375,13 @@ export function YouTubePlayer({
           <div ref={hostRef} className="w-full h-full" />
 
           {!ready && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center bg-[#09090C] pointer-events-none">
+            <div className="absolute inset-0 flex flex-col items-center justify-center bg-[#0B0B0E] pointer-events-none">
               <img
                 src={video.thumbnailHigh || video.thumbnail}
                 alt=""
                 className="absolute inset-0 w-full h-full object-cover opacity-35"
               />
-              <Loader2 className="relative w-9 h-9 text-[#F43F5E] animate-spin" aria-hidden="true" />
+              <Loader2 className="relative w-9 h-9 text-[#FE2C55] animate-spin" aria-hidden="true" />
               <span className="relative mt-2 text-xs font-medium text-zinc-300">
                 Loading official YouTube player...
               </span>
@@ -388,7 +403,7 @@ export function YouTubePlayer({
                   value={Math.min(currentTime, Math.max(1, duration))}
                   onChange={handleSeek}
                   aria-label="Seek video progress"
-                  className="flex-1 h-1 accent-[#E50914] cursor-pointer"
+                  className="flex-1 h-1 accent-[#FE2C55] cursor-pointer"
                 />
                 <span className="text-[11px] font-semibold text-zinc-400 tabular-nums w-10 text-right">
                   {duration > 0 ? formatDurationSeconds(duration) : '--:--'}
@@ -401,7 +416,7 @@ export function YouTubePlayer({
                     type="button"
                     onClick={togglePlay}
                     aria-label={playing ? 'Pause' : 'Play'}
-                    className="p-2 rounded-full bg-white/10 hover:bg-[#E50914] text-white transition cursor-pointer"
+                    className="p-2 rounded-full bg-white/10 hover:bg-[#FE2C55] text-white transition cursor-pointer"
                   >
                     {playing ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4 fill-current" />}
                   </button>
@@ -433,7 +448,7 @@ export function YouTubePlayer({
                       value={isMuted ? 0 : volume}
                       onChange={(e) => handleVolumeChange(Number(e.target.value))}
                       aria-label="Volume"
-                      className="hidden sm:block w-16 h-1 accent-[#F43F5E] cursor-pointer"
+                      className="hidden sm:block w-16 h-1 accent-[#FE2C55] cursor-pointer"
                     />
                   </div>
                 </div>
@@ -447,7 +462,7 @@ export function YouTubePlayer({
                     title="Subtitles (when supported by video)"
                     className={`px-2 py-1.5 rounded-lg text-[11px] font-bold flex items-center gap-1 transition cursor-pointer ${
                       captionsOn
-                        ? 'bg-[#E50914] text-white'
+                        ? 'bg-[#FE2C55] text-white'
                         : 'bg-white/10 hover:bg-white/20 text-zinc-200'
                     }`}
                   >
@@ -468,15 +483,15 @@ export function YouTubePlayer({
             </div>
           )}
 
-          {/* Slim crimson progress bar at bottom edge for vertical Shorts */}
-          {vertical && (
+          {/* Slim rose-crimson progress bar at bottom edge for vertical Shorts */}
+          {vertical && !hideVerticalBar && (
             <div
               role="progressbar"
               aria-label="Short playback progress"
               aria-valuemin={0}
               aria-valuemax={100}
               aria-valuenow={Math.round(progressPct)}
-              className="pointer-events-none absolute inset-x-0 bottom-0 h-1.5 bg-white/25 z-20"
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-1 bg-white/25 z-20"
             >
               <div
                 className="h-full brand-gradient transition-[width] duration-300"

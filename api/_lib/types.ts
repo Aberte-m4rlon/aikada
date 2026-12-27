@@ -151,10 +151,22 @@ export interface DiscoveryResponse {
   youtubeConfigured: boolean;
 }
 
+export interface VideoVerificationInfo {
+  accepted: boolean;
+  score: number;
+  aiVerified: boolean;
+  aiLabel: string;
+  reason: string;
+  embeddable: boolean;
+  ageRestricted: boolean;
+  privacyStatus: string;
+}
+
 export interface VideoDetailResponse {
   video: VideoItem | null;
   episodes: VideoItem[];
   related: VideoItem[];
+  verification?: VideoVerificationInfo;
   cached: boolean;
   stale: boolean;
   errorCode?: string;

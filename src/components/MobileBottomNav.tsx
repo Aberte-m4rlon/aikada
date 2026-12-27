@@ -1,4 +1,5 @@
-import { Bookmark, Compass, Home, PlaySquare, User } from 'lucide-react';
+import { Bell, Compass, Home, User } from 'lucide-react';
+import { useApp } from '../context/AppContext';
 import type { AppView } from '../types';
 
 interface MobileBottomNavProps {
@@ -6,49 +7,63 @@ interface MobileBottomNavProps {
   onNavigate: (view: AppView) => void;
 }
 
-const ITEMS: Array<{ id: AppView; label: string; icon: typeof Home }> = [
-  { id: 'home', label: 'Home', icon: Home },
-  { id: 'shorts', label: 'Shorts', icon: PlaySquare },
-  { id: 'explore', label: 'Discover', icon: Compass },
-  { id: 'library', label: 'Library', icon: Bookmark },
-  { id: 'profile', label: 'Profile', icon: User },
+const ITEMS: Array<{ view: AppView; label: string; icon: typeof Home }> = [
+  { view: 'home', label: 'Home', icon: Home },
+  { view: 'discover', label: 'Discover', icon: Compass },
+  { view: 'inbox', label: 'Inbox', icon: Bell },
+  { view: 'profile', label: 'Profile', icon: User },
 ];
 
 export function MobileBottomNav({ activeView, onNavigate }: MobileBottomNavProps) {
+  const { unreadCount } = useApp();
+
+  if (activeView === 'player' || activeView === 'auth') return null;
+
+  const isActiveTab = (view: AppView) => {
+    if (view === 'discover') return activeView === 'discover' || activeView === 'details';
+    if (view === 'profile') return activeView === 'profile' || activeView === 'library' || activeView === 'admin';
+    return activeView === view;
+  };
+
   return (
     <nav
       aria-label="Mobile navigation"
-      className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-[#0B0C10]/95 backdrop-blur-xl border-t border-white/[0.08] pb-safe"
+      className={`lg:hidden fixed bottom-0 inset-x-0 z-40 pb-safe border-t ${
+        activeView === 'home'
+          ? 'bg-black/95 border-white/10'
+          : 'bg-[#0B0B0E]/95 backdrop-blur-xl border-white/[0.08]'
+      }`}
     >
-      <ul className="grid grid-cols-5 items-center h-16 px-1">
-        {ITEMS.map(({ id, label, icon: Icon }) => {
-          const isActive =
-            activeView === id ||
-            (id === 'home' && activeView === 'details') ||
-            (id === 'explore' && activeView === 'movies') ||
-            (id === 'library' && (activeView === 'history' || activeView === 'favorites')) ||
-            (id === 'profile' && activeView === 'admin');
+      <ul className="grid grid-cols-4 h-16">
+        {ITEMS.map(({ view, label, icon: Icon }) => {
+          const active = isActiveTab(view);
           return (
-            <li key={id} className="flex justify-center">
+            <li key={view}>
               <button
                 type="button"
-                onClick={() => onNavigate(id)}
-                aria-current={isActive ? 'page' : undefined}
-                className={`relative flex flex-col items-center justify-center gap-1 min-w-[56px] min-h-[46px] rounded-xl transition cursor-pointer ${
-                  isActive ? 'text-white' : 'text-zinc-400 hover:text-zinc-200'
+                onClick={() => onNavigate(view)}
+                aria-current={active ? 'page' : undefined}
+                className={`relative w-full h-full flex flex-col items-center justify-center gap-1 text-[10px] font-bold transition-colors cursor-pointer ${
+                  active ? 'text-white' : 'text-zinc-500 hover:text-zinc-300'
                 }`}
               >
-                {isActive && (
-                  <span
+                <span className="relative">
+                  <Icon
+                    className={`w-5 h-5 transition-transform ${
+                      active ? 'text-[#FE2C55] scale-110' : ''
+                    }`}
                     aria-hidden="true"
-                    className="absolute -top-1.5 w-8 h-1 rounded-full brand-gradient"
                   />
-                )}
-                <Icon
-                  className={`w-5 h-5 ${isActive ? 'text-[#F43F5E]' : ''}`}
-                  aria-hidden="true"
-                />
-                <span className="text-[11px] font-semibold leading-none">{label}</span>
+                  {view === 'inbox' && unreadCount > 0 && (
+                    <span
+                      aria-label={`${unreadCount} unread notifications`}
+                      className="absolute -top-1.5 -right-2 min-w-[16px] h-4 px-1 rounded-full bg-[#FE2C55] text-[9px] font-extrabold text-white flex items-center justify-center tabular-nums"
+                    >
+                      {unreadCount > 9 ? '9+' : unreadCount}
+                    </span>
+                  )}
+                </span>
+                <span>{label}</span>
               </button>
             </li>
           );

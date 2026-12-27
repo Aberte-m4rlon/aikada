@@ -1,87 +1,86 @@
-import { useEffect, useState } from 'react';
-import { MoreVertical, Share, Smartphone, X } from 'lucide-react';
-import { BrandLogo } from './BrandLogo';
+import { useEffect, useRef } from 'react';
+import { Download, Share, Smartphone, X } from 'lucide-react';
 
 interface PwaInstallDialogProps {
   open: boolean;
+  canPrompt: boolean;
+  onPrompt: () => void;
   onClose: () => void;
 }
 
-export function PwaInstallDialog({ open, onClose }: PwaInstallDialogProps) {
-  const [dialogEl, setDialogEl] = useState<HTMLDialogElement | null>(null);
+export function PwaInstallDialog({
+  open,
+  canPrompt,
+  onPrompt,
+  onClose,
+}: PwaInstallDialogProps) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
-    if (!dialogEl) return;
+    const dialog = dialogRef.current;
+    if (!dialog) return;
     if (open) {
-      if (!dialogEl.open) dialogEl.showModal();
-    } else if (dialogEl.open) {
-      dialogEl.close();
+      if (!dialog.open) dialog.showModal();
+    } else if (dialog.open) {
+      dialog.close();
     }
-  }, [open, dialogEl]);
+  }, [open]);
 
   return (
     <dialog
-      ref={setDialogEl}
+      ref={dialogRef}
       closedby="any"
-      aria-labelledby="pwa-dialog-title"
-      onClose={() => {
-        if (dialogEl) dialogEl.returnValue = '';
-        onClose();
-      }}
-      className="w-[min(94vw,440px)]"
+      aria-labelledby="pwa-install-title"
+      onClose={onClose}
+      className="w-[min(92vw,420px)]"
     >
-      <div className="dialog-surface rounded-3xl bg-[#111218] border border-white/10 p-6 shadow-2xl">
-        <div className="flex items-start justify-between gap-3">
-          <BrandLogo compact />
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close install instructions"
-            className="p-2 rounded-full hover:bg-white/10 text-zinc-300 cursor-pointer"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-
-        <h1 id="pwa-dialog-title" className="mt-4 font-display font-extrabold text-xl text-white">
-          Install AIKADA App
-        </h1>
-        <p className="mt-1.5 text-sm text-zinc-400">
-          Add AIKADA to your home screen for fullscreen playback, quick Shorts access, and an offline app shell.
-        </p>
-
-        <div className="mt-5 space-y-3">
-          <div className="rounded-2xl bg-[#181A22] border border-white/[0.06] p-4 flex gap-3">
-            <Smartphone className="w-5 h-5 text-[#F97316] shrink-0 mt-0.5" />
-            <div className="text-xs sm:text-sm text-zinc-300 space-y-1">
-              <p className="font-bold text-white">Android (Chrome / Edge)</p>
-              <p>
-                Tap the browser menu <MoreVertical className="inline w-3.5 h-3.5" /> and choose{' '}
-                <strong className="text-white">“Install app”</strong> or{' '}
-                <strong className="text-white">“Add to Home screen”</strong>.
-              </p>
-            </div>
-          </div>
-
-          <div className="rounded-2xl bg-[#181A22] border border-white/[0.06] p-4 flex gap-3">
-            <Share className="w-5 h-5 text-[#F43F5E] shrink-0 mt-0.5" />
-            <div className="text-xs sm:text-sm text-slate-300 space-y-1">
-              <p className="font-bold text-white">iPhone / iPad (Safari)</p>
-              <p>
-                Tap <strong className="text-white">Share</strong> in Safari, scroll down, and tap{' '}
-                <strong className="text-white">“Add to Home Screen”</strong>.
-              </p>
-            </div>
-          </div>
-        </div>
-
+      <div className="dialog-surface relative rounded-3xl bg-[#141419] border border-white/10 p-6 shadow-2xl space-y-4">
         <button
           type="button"
           onClick={onClose}
-          className="mt-6 w-full h-11 rounded-full brand-gradient text-white text-sm font-bold cursor-pointer"
+          aria-label="Close install dialog"
+          className="absolute top-4 right-4 w-8 h-8 rounded-full bg-white/[0.07] hover:bg-white/[0.15] text-zinc-200 flex items-center justify-center cursor-pointer"
         >
-          Got it
+          <X className="w-4 h-4" />
         </button>
+
+        <div className="w-12 h-12 rounded-2xl brand-gradient flex items-center justify-center text-white brand-glow">
+          <Smartphone className="w-6 h-6" />
+        </div>
+
+        <div>
+          <h2 id="pwa-install-title" className="font-display font-extrabold text-xl text-white">
+            Install AIKADA App
+          </h2>
+          <p className="mt-1 text-xs sm:text-sm text-zinc-400">
+            Watch AI short dramas fullscreen directly from your home screen with offline shell caching.
+          </p>
+        </div>
+
+        {canPrompt ? (
+          <button
+            type="button"
+            onClick={() => {
+              onPrompt();
+              onClose();
+            }}
+            className="w-full py-3 rounded-full brand-gradient text-sm font-extrabold text-white brand-glow flex items-center justify-center gap-2 cursor-pointer"
+          >
+            <Download className="w-4 h-4" /> Install Now
+          </button>
+        ) : (
+          <div className="rounded-2xl bg-[#0B0B0E] border border-white/[0.08] p-4 space-y-2 text-xs text-zinc-300">
+            <p className="font-bold text-white">How to install manually:</p>
+            <p>
+              <strong>Android (Chrome):</strong> Tap the menu (⋮) and select{' '}
+              <em>Install app</em> or <em>Add to Home screen</em>.
+            </p>
+            <p className="flex items-center gap-1.5">
+              <strong>iPhone/iPad (Safari):</strong> Tap <Share className="w-3.5 h-3.5 text-[#FE2C55]" />{' '}
+              then <em>Add to Home Screen</em>.
+            </p>
+          </div>
+        )}
       </div>
     </dialog>
   );

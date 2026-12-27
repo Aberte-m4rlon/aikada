@@ -22,6 +22,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const rawId = getSingleParam(req.query.id).trim();
   const providerParam = getSingleParam(req.query.provider).trim().toLowerCase();
   const categorySlug = getSingleParam(req.query.category).trim().toLowerCase() || 'trending-dramas';
+  const verifyMode = getSingleParam(req.query.verify) === '1';
 
   const categories = await getActiveCategories();
   const matchedCategory = categories.find((c) => c.slug === categorySlug);
@@ -32,18 +33,29 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   const recentPool = await readRecentCachedVideos(60);
 
-  let video: VideoItem | null = recentPool.find((v) => v.id === rawId) || null;
+  let video: VideoItem | null = verifyMode ? null : recentPool.find((v) => v.id === rawId) || null;
+  let verification: VideoDetailResponse['verification'];
 
-  // Live lookup for YouTube IDs if not in recent cache (or to verify current embeddability)
+  // Live lookup for YouTube IDs if not in recent cache (or to verify current embeddability/relevance)
   const isYt = providerParam === 'youtube' || (!rawId.includes(':') && /^[a-zA-Z0-9_-]{11}$/.test(rawId));
   if (isYt && /^[a-zA-Z0-9_-]{11}$/.test(rawId)) {
     const candidate = await fetchYouTubeCandidateById(rawId);
     if (candidate) {
       const verdict = evaluateVideoRelevance(candidate, ctx);
+      verification = {
+        accepted: verdict.accepted,
+        score: verdict.score,
+        aiVerified: verdict.aiVerified,
+        aiLabel: verdict.aiLabel,
+        reason: verdict.reason,
+        embeddable: candidate.embeddable,
+        ageRestricted: candidate.ageRestricted,
+        privacyStatus: candidate.privacyStatus,
+      };
       // For direct watch lookup, return full metadata while keeping accurate aiVerified/aiLabel flag
       video = candidateToVideoItem(candidate, ctx, {
         ...verdict,
-        accepted: true,
+        accepted: verifyMode ? verdict.accepted : true,
       });
     }
   }
@@ -53,10 +65,25 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       video: null,
       episodes: [],
       related: [],
+      verification,
       cached: false,
       stale: false,
       notice: 'Video details were not found.',
     });
+  }
+
+  // Fallback verification summary for cached non-YouTube or offline detail lookups
+  if (!verification) {
+    verification = {
+      accepted: true,
+      score: video.relevanceScore ?? 0,
+      aiVerified: Boolean(video.aiVerified),
+      aiLabel: video.aiLabel || video.categoryName,
+      reason: video.aiVerified ? 'verified_cached_ai_drama' : 'cached_story_drama',
+      embeddable: video.embeddable !== false,
+      ageRestricted: Boolean(video.ageRestricted),
+      privacyStatus: video.privacyStatus || 'public',
+    };
   }
 
   // Build ordered Episode Navigation list from same seriesKey or same creator channel
@@ -82,7 +109,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const tb = b.publishedAt ? new Date(b.publishedAt).getTime() : 0;
       return tb - ta;
     })
-    .slice(0, 10);
+    .slice(0, 12);
 
   // Build related verified AI dramas excluding current video & duplicate episodes
   const episodeIds = new Set(episodes.map((e) => e.id));
@@ -92,16 +119,20 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const otherVerified = recentPool.filter(
     (v) => v.id !== video!.id && !episodeIds.has(v.id) && v.categorySlug !== video!.categorySlug
   );
-  const related = deduplicateVideos([...sameCategory, ...otherVerified]).slice(0, 10);
+  const related = deduplicateVideos([...sameCategory, ...otherVerified]).slice(0, 12);
 
   const response: VideoDetailResponse = {
     video,
     episodes,
     related,
+    verification,
     cached: false,
     stale: false,
   };
 
-  res.setHeader('Cache-Control', 'public, s-maxage=600, stale-while-revalidate=1800');
+  res.setHeader(
+    'Cache-Control',
+    verifyMode ? 'no-store' : 'public, s-maxage=600, stale-while-revalidate=1800'
+  );
   return res.status(200).json(response);
 }

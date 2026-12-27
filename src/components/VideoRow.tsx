@@ -54,7 +54,7 @@ export function VideoRow({
       <div className="flex items-end justify-between gap-3">
         <div className="min-w-0">
           <h2 className="flex items-center gap-2 font-display font-extrabold text-lg sm:text-xl text-white tracking-tight">
-            <span className="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-gradient-to-br from-[#E50914]/25 to-[#F97316]/15 border border-[#E50914]/35 text-[#FB7185] shrink-0">
+            <span className="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-gradient-to-br from-[#FE2C55]/25 to-[#FF6B5B]/15 border border-[#FE2C55]/35 text-[#FF6B85] shrink-0">
               <CategoryIcon name={icon} className="w-4 h-4" />
             </span>
             <span className="truncate">{title}</span>
@@ -71,7 +71,7 @@ export function VideoRow({
                 type="button"
                 onClick={() => scrollShelf(-1)}
                 aria-label={`Scroll ${title} left`}
-                className="w-8 h-8 rounded-full bg-[#181A22] hover:bg-[#252834] border border-white/10 text-zinc-200 flex items-center justify-center transition cursor-pointer"
+                className="w-8 h-8 rounded-full bg-[#1D1D24] hover:bg-[#262630] border border-white/10 text-zinc-200 flex items-center justify-center transition cursor-pointer"
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
@@ -79,7 +79,7 @@ export function VideoRow({
                 type="button"
                 onClick={() => scrollShelf(1)}
                 aria-label={`Scroll ${title} right`}
-                className="w-8 h-8 rounded-full bg-[#181A22] hover:bg-[#252834] border border-white/10 text-zinc-200 flex items-center justify-center transition cursor-pointer"
+                className="w-8 h-8 rounded-full bg-[#1D1D24] hover:bg-[#262630] border border-white/10 text-zinc-200 flex items-center justify-center transition cursor-pointer"
               >
                 <ChevronRight className="w-4 h-4" />
               </button>
@@ -89,7 +89,7 @@ export function VideoRow({
             <button
               type="button"
               onClick={onSeeAll}
-              className="inline-flex items-center gap-0.5 text-xs sm:text-sm font-bold text-[#FB7185] hover:text-white transition cursor-pointer"
+              className="inline-flex items-center gap-0.5 text-xs sm:text-sm font-bold text-[#FF6B85] hover:text-white transition cursor-pointer"
             >
               See All
               <ChevronRight className="w-4 h-4" aria-hidden="true" />

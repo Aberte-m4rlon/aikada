@@ -1,187 +1,158 @@
 import {
+  Bell,
   Bookmark,
-  CheckCircle2,
   Compass,
-  Crown,
   Download,
-  Heart,
-  History,
   Home,
-  PlaySquare,
   ShieldCheck,
   User,
 } from 'lucide-react';
+import { useApp } from '../context/AppContext';
 import type { AppView, ProviderStatusMap } from '../types';
 import { BrandLogo } from './BrandLogo';
 
 interface DesktopSidebarProps {
   activeView: AppView;
-  onNavigate: (view: AppView) => void;
-  favoritesCount: number;
-  historyCount: number;
-  isInstalled: boolean;
-  onInstallClick: () => void;
-  isAdmin: boolean;
   providerStatus?: ProviderStatusMap | null;
+  canInstall: boolean;
+  isInstalled: boolean;
+  onNavigate: (view: AppView) => void;
+  onInstallClick: () => void;
 }
 
-const PRIMARY_ITEMS: Array<{ id: AppView; label: string; icon: typeof Home }> = [
-  { id: 'home', label: 'Home', icon: Home },
-  { id: 'shorts', label: 'Shorts', icon: PlaySquare },
-  { id: 'explore', label: 'Discover', icon: Compass },
-  { id: 'library', label: 'Library', icon: Bookmark },
-  { id: 'favorites', label: 'Favorites', icon: Heart },
-  { id: 'history', label: 'History', icon: History },
-  { id: 'profile', label: 'Profile', icon: User },
+const NAV_ITEMS: Array<{ view: AppView; label: string; icon: typeof Home }> = [
+  { view: 'home', label: 'Home', icon: Home },
+  { view: 'discover', label: 'Discover', icon: Compass },
+  { view: 'inbox', label: 'Inbox', icon: Bell },
+  { view: 'library', label: 'Library', icon: Bookmark },
+  { view: 'profile', label: 'Profile', icon: User },
 ];
 
 export function DesktopSidebar({
   activeView,
-  onNavigate,
-  favoritesCount,
-  historyCount,
-  isInstalled,
-  onInstallClick,
-  isAdmin,
   providerStatus,
+  canInstall,
+  isInstalled,
+  onNavigate,
+  onInstallClick,
 }: DesktopSidebarProps) {
-  return (
-    <aside className="hidden lg:flex lg:flex-col lg:w-64 lg:shrink-0 lg:fixed lg:inset-y-0 lg:left-0 z-30 border-r border-white/[0.06] bg-[#0B0C10]/95 backdrop-blur-xl">
-      <div className="px-5 pt-6 pb-5">
-        <BrandLogo showTagline onClick={() => onNavigate('home')} />
-      </div>
+  const { unreadCount } = useApp();
 
-      <nav aria-label="Primary" className="flex-1 px-3 py-1 space-y-1 overflow-y-auto no-scrollbar">
-        {PRIMARY_ITEMS.map(({ id, label, icon: Icon }) => {
-          const isActive =
-            activeView === id || (id === 'home' && activeView === 'details');
-          const badge =
-            id === 'favorites' && favoritesCount > 0
-              ? favoritesCount
-              : id === 'history' && historyCount > 0
-                ? historyCount
-                : null;
+  if (activeView === 'player' || activeView === 'auth') return null;
+
+  return (
+    <aside
+      aria-label="Primary sidebar navigation"
+      className="hidden lg:flex flex-col fixed inset-y-0 left-0 z-30 w-[240px] bg-[#0B0B0E] border-r border-white/[0.08] px-3.5 py-5"
+    >
+      <button
+        type="button"
+        onClick={() => onNavigate('home')}
+        className="px-2 mb-6 text-left cursor-pointer focus-visible:outline-[#FE2C55]"
+        aria-label="Go to AIKADA Home"
+      >
+        <BrandLogo />
+      </button>
+
+      <nav className="flex-1 space-y-1 overflow-y-auto no-scrollbar">
+        {NAV_ITEMS.map(({ view, label, icon: Icon }) => {
+          const active =
+            activeView === view || (view === 'discover' && activeView === 'details');
           return (
             <button
-              key={id}
+              key={view}
               type="button"
-              onClick={() => onNavigate(id)}
-              aria-current={isActive ? 'page' : undefined}
-              className={`w-full flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-all cursor-pointer ${
-                isActive
-                  ? 'bg-gradient-to-r from-[#E50914]/25 via-[#F43F5E]/14 to-transparent text-white border border-[#E50914]/45 shadow-[0_0_24px_rgba(229,9,20,0.18)]'
+              onClick={() => onNavigate(view)}
+              aria-current={active ? 'page' : undefined}
+              className={`w-full flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-2xl text-sm font-bold transition cursor-pointer ${
+                active
+                  ? 'bg-[#FE2C55]/15 text-white border border-[#FE2C55]/35'
                   : 'text-zinc-400 hover:text-white hover:bg-white/[0.05] border border-transparent'
               }`}
             >
-              <Icon
-                className={`w-[18px] h-[18px] shrink-0 ${
-                  isActive ? 'text-[#FB7185]' : 'text-zinc-400'
-                }`}
-                aria-hidden="true"
-              />
-              <span className="flex-1 text-left">{label}</span>
-              {badge !== null && (
-                <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-white/[0.08] text-zinc-300">
-                  {badge > 99 ? '99+' : badge}
+              <span className="flex items-center gap-3">
+                <Icon
+                  className={`w-5 h-5 ${active ? 'text-[#FE2C55]' : 'text-zinc-400'}`}
+                  aria-hidden="true"
+                />
+                {label}
+              </span>
+              {view === 'inbox' && unreadCount > 0 && (
+                <span className="px-2 py-0.5 rounded-full bg-[#FE2C55] text-[10px] font-extrabold text-white tabular-nums">
+                  {unreadCount > 99 ? '99+' : unreadCount}
                 </span>
               )}
             </button>
           );
         })}
 
-        <div className="pt-3 mt-3 border-t border-white/[0.06]">
-          <button
-            type="button"
-            onClick={() => onNavigate('admin')}
-            aria-current={activeView === 'admin' ? 'page' : undefined}
-            className={`w-full flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-all cursor-pointer ${
-              activeView === 'admin'
-                ? 'bg-[#E50914]/20 text-white border border-[#E50914]/45'
-                : 'text-zinc-400 hover:text-white hover:bg-white/[0.05] border border-transparent'
-            }`}
-          >
-            <ShieldCheck
-              className={`w-[18px] h-[18px] shrink-0 ${
-                activeView === 'admin' || isAdmin ? 'text-[#F97316]' : 'text-zinc-400'
-              }`}
-              aria-hidden="true"
-            />
-            <span className="flex-1 text-left">Admin Dashboard</span>
-            {isAdmin && (
-              <span className="w-2 h-2 rounded-full bg-emerald-400" aria-label="Admin active" />
-            )}
-          </button>
-        </div>
+        <div className="my-4 border-t border-white/[0.07]" />
 
-        <div className="pt-4 px-3">
-          <p className="text-[10px] font-bold uppercase tracking-widest text-zinc-500 mb-2">
-            Providers
+        <button
+          type="button"
+          onClick={() => onNavigate('admin')}
+          aria-current={activeView === 'admin' ? 'page' : undefined}
+          className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-sm font-bold transition cursor-pointer ${
+            activeView === 'admin'
+              ? 'bg-[#FE2C55]/15 text-white border border-[#FE2C55]/35'
+              : 'text-zinc-400 hover:text-white hover:bg-white/[0.05] border border-transparent'
+          }`}
+        >
+          <ShieldCheck
+            className={`w-5 h-5 ${activeView === 'admin' ? 'text-[#FE2C55]' : 'text-zinc-400'}`}
+            aria-hidden="true"
+          />
+          Admin Dashboard
+        </button>
+
+        {/* Provider Status Dots */}
+        <div className="mt-5 px-3.5 py-3 rounded-2xl bg-[#141419] border border-white/[0.06] space-y-2">
+          <p className="text-[10px] font-bold uppercase tracking-wider text-zinc-500">
+            Discovery Providers
           </p>
-          <div className="flex flex-wrap gap-1.5">
-            {(
-              [
-                { key: 'youtube', label: 'YouTube' },
-                { key: 'pexels', label: 'Pexels' },
-                { key: 'pixabay', label: 'Pixabay' },
-              ] as const
-            ).map(({ key, label }) => {
-              const active = providerStatus?.[key]?.configured;
-              return (
-                <span
-                  key={key}
-                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border ${
-                    active
-                      ? 'bg-emerald-500/12 border-emerald-400/25 text-emerald-300'
-                      : 'bg-white/[0.03] border-white/[0.08] text-zinc-500'
-                  }`}
-                >
-                  <span
-                    className={`w-1.5 h-1.5 rounded-full ${active ? 'bg-emerald-400' : 'bg-zinc-600'}`}
-                  />
-                  {label}
-                </span>
-              );
-            })}
+          <div className="space-y-1.5 text-[11px]">
+            <ProviderDot name="YouTube" ok={providerStatus?.youtube?.configured ?? true} />
+            <ProviderDot name="Pexels" ok={Boolean(providerStatus?.pexels?.configured)} />
+            <ProviderDot name="Pixabay" ok={Boolean(providerStatus?.pixabay?.configured)} />
           </div>
         </div>
       </nav>
 
-      <div className="p-4">
-        <div className="relative overflow-hidden rounded-2xl p-4 bg-gradient-to-br from-[#1B1316] via-[#13141B] to-[#231410] border border-[#E50914]/30 shadow-xl">
-          <div
-            aria-hidden="true"
-            className="absolute -top-8 -right-8 w-24 h-24 rounded-full bg-[#E50914]/20 blur-2xl"
-          />
-          <div className="relative text-center">
-            <div className="mx-auto mb-2 w-9 h-9 rounded-xl bg-amber-400/15 border border-amber-300/25 flex items-center justify-center">
-              <Crown className="w-4 h-4 text-amber-300" aria-hidden="true" />
-            </div>
-            <h2 className="font-display font-bold text-sm text-white leading-tight">
-              AIKADA Mobile App
-            </h2>
-            <p className="mt-1 text-[11px] text-zinc-400 leading-relaxed">
-              {isInstalled
-                ? 'Installed in standalone mode.'
-                : 'Install for full-screen vertical dramas.'}
-            </p>
-            {isInstalled ? (
-              <div className="mt-3 inline-flex items-center justify-center gap-1.5 w-full py-2 px-3 rounded-xl bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-xs font-bold">
-                <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
-                Installed
-              </div>
-            ) : (
-              <button
-                type="button"
-                onClick={onInstallClick}
-                className="mt-3 inline-flex items-center justify-center gap-2 w-full py-2 px-3 rounded-xl brand-gradient text-white text-xs font-bold shadow-lg hover:brightness-110 active:scale-[0.98] transition cursor-pointer"
-              >
-                <Download className="w-3.5 h-3.5" aria-hidden="true" />
-                Install App
-              </button>
-            )}
-          </div>
+      {/* PWA Install Card */}
+      {!isInstalled && (
+        <div className="mt-4 p-3.5 rounded-2xl bg-gradient-to-br from-[#FE2C55]/18 to-[#141419] border border-[#FE2C55]/30 space-y-2">
+          <p className="font-display font-bold text-xs text-white">Get the AIKADA App</p>
+          <p className="text-[11px] text-zinc-400 leading-snug">
+            {canInstall
+              ? 'Install for instant fullscreen dramas.'
+              : 'Add to Home Screen for app-like streaming.'}
+          </p>
+          <button
+            type="button"
+            onClick={onInstallClick}
+            className="w-full py-2 rounded-full brand-gradient text-xs font-bold text-white flex items-center justify-center gap-1.5 cursor-pointer"
+          >
+            <Download className="w-3.5 h-3.5" /> Install App
+          </button>
         </div>
-      </div>
+      )}
     </aside>
+  );
+}
+
+function ProviderDot({ name, ok }: { name: string; ok: boolean }) {
+  return (
+    <p className="flex items-center justify-between gap-2 text-zinc-300">
+      <span>{name}</span>
+      <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold">
+        <span
+          className={`w-1.5 h-1.5 rounded-full ${ok ? 'bg-emerald-400' : 'bg-zinc-600'}`}
+          aria-hidden="true"
+        />
+        <span className={ok ? 'text-emerald-300' : 'text-zinc-500'}>
+          {ok ? 'Active' : 'Unset'}
+        </span>
+      </span>
+    </p>
   );
 }

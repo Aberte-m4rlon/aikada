@@ -1,35 +1,43 @@
 @import "tailwindcss";
 
 @theme {
-  --color-obsidian: #09090c;
-  --color-surface: #111218;
-  --color-card: #181a22;
-  --color-card-hover: #222531;
-  --color-accent: #e50914;
-  --color-accent-2: #f97316;
+  --color-obsidian: #000000;
+  --color-canvas: #0b0b0e;
+  --color-surface: #141419;
+  --color-card: #1d1d24;
+  --color-card-hover: #262630;
+  --color-accent: #fe2c55;
+  --color-accent-hover: #ff3f66;
+  --color-accent-2: #ff6b5b;
+  --color-gold: #ffb800;
   --font-display: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
   --font-sans: "Inter", system-ui, -apple-system, sans-serif;
 }
 
 :root {
   color-scheme: dark;
-  --bg-obsidian: #09090c;
-  --bg-surface: #111218;
-  --bg-card: #181a22;
-  --bg-card-hover: #222531;
-  --accent-primary: #e50914;
-  --accent-rose: #f43f5e;
-  --accent-warm: #f97316;
+  --bg-oled: #000000;
+  --bg-canvas: #0b0b0e;
+  --bg-surface: #141419;
+  --bg-card: #1d1d24;
+  --bg-card-hover: #262630;
+  --accent-primary: #fe2c55;
+  --accent-hover: #ff3f66;
+  --accent-warm: #ff6b5b;
+  --accent-gold: #ffb800;
+  --text-primary: #ffffff;
+  --text-secondary: #b3b3be;
+  --text-muted: #767684;
   --border-subtle: rgba(255, 255, 255, 0.08);
-  --glass-bg: rgba(14, 15, 20, 0.86);
-  --skeleton-tone: color-mix(in oklab, #181a22 86%, #f8fafc);
-  --skeleton-highlight: color-mix(in oklab, #252834 74%, #fda4af);
+  --glass-bg: rgba(14, 14, 19, 0.9);
+  --skeleton-tone: color-mix(in oklab, #141419 88%, #ffffff);
+  --skeleton-highlight: color-mix(in oklab, #262630 76%, #fda4af);
 }
 
 html,
 body {
-  background-color: var(--bg-obsidian);
-  color: #f8fafc;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
   font-family: var(--font-sans);
   overflow-x: clip;
   -webkit-tap-highlight-color: transparent;
@@ -39,11 +47,10 @@ h1, h2, h3, .font-display {
   font-family: var(--font-display);
 }
 
-.aikada-ambient {
+.pine-ambient {
   background-image:
-    radial-gradient(ellipse 58% 36% at 10% -4%, rgba(229, 9, 20, 0.14), transparent 68%),
-    radial-gradient(ellipse 46% 32% at 92% 4%, rgba(249, 115, 22, 0.09), transparent 65%),
-    radial-gradient(ellipse 50% 34% at 50% 100%, rgba(244, 63, 94, 0.06), transparent 62%);
+    radial-gradient(ellipse 60% 34% at 12% -6%, rgba(254, 44, 85, 0.11), transparent 68%),
+    radial-gradient(ellipse 46% 30% at 92% 0%, rgba(255, 107, 91, 0.07), transparent 64%);
 }
 
 .glass-panel {
@@ -54,18 +61,18 @@ h1, h2, h3, .font-display {
 }
 
 .glass-card {
-  background: rgba(24, 26, 34, 0.82);
+  background: rgba(20, 20, 25, 0.86);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
   border: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .brand-gradient {
-  background: linear-gradient(100deg, #e50914 0%, #f43f5e 58%, #f97316 100%);
+  background: linear-gradient(100deg, #fe2c55 0%, #ff4d6d 55%, #ff6b5b 100%);
 }
 
 .brand-gradient-text {
-  background: linear-gradient(100deg, #ff3b47 0%, #fb7185 52%, #fb923c 100%);
+  background: linear-gradient(100deg, #fe2c55 0%, #ff5c77 52%, #ff8a6b 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -73,12 +80,12 @@ h1, h2, h3, .font-display {
 
 .brand-glow {
   box-shadow:
-    0 10px 30px rgba(229, 9, 20, 0.34),
-    0 2px 14px rgba(249, 115, 22, 0.2);
+    0 10px 28px rgba(254, 44, 85, 0.34),
+    0 2px 12px rgba(255, 107, 91, 0.2);
 }
 
 :where(a:any-link, button, input, select, textarea):focus-visible {
-  outline: 2px solid #f43f5e;
+  outline: 2px solid #fe2c55;
   outline-offset: 2px;
 }
 
@@ -87,6 +94,28 @@ input[type="search"]::-webkit-search-decoration {
   -webkit-appearance: none;
   appearance: none;
   display: none;
+}
+
+/* Post-interaction form validation per Modern Web Guidance */
+.form-error-msg {
+  display: none;
+  color: #ff6b85;
+  font-size: 0.75rem;
+  margin-top: 0.35rem;
+}
+
+:is(input, select, textarea):is(:user-invalid, .user-invalid-fallback) {
+  border-color: #fe2c55 !important;
+  background-color: rgba(254, 44, 85, 0.08) !important;
+}
+
+:is(input, select, textarea):is(:user-invalid, .user-invalid-fallback) ~ .form-error-msg,
+.field-group:has(:is(input, select, textarea):is(:user-invalid, .user-invalid-fallback)) .form-error-msg {
+  display: flex;
+}
+
+:is(input, select, textarea):is(:user-valid, .user-valid-fallback):not([type="checkbox"]) {
+  border-color: rgba(52, 211, 153, 0.55);
 }
 
 .visually-hidden:where(:not(:focus-within, :active)) {
@@ -108,16 +137,30 @@ input[type="search"]::-webkit-search-decoration {
   z-index: 999;
   padding: 10px 18px;
   border-radius: 999px;
-  background: linear-gradient(90deg, #e50914, #f97316);
+  background: linear-gradient(95deg, #fe2c55, #ff6b5b);
   color: #fff;
   font-weight: 700;
   font-size: 0.875rem;
 }
 
+/* Accessible tab active underline indicator (WCAG 1.4.1) */
+.pine-tab-active {
+  position: relative;
+  color: #ffffff;
+}
+.pine-tab-active::after {
+  content: "";
+  position: absolute;
+  inset: auto 0.25rem 0;
+  border-block-end: 2.5px solid #fe2c55;
+  border-radius: 999px;
+}
+
+/* Dialogs & PineDrama bottom sheets */
 dialog:modal {
   overscroll-behavior: contain;
   margin: auto;
-  color: #f8fafc;
+  color: #ffffff;
   background: transparent;
   border: none;
   padding: 0;
@@ -125,12 +168,29 @@ dialog:modal {
   max-height: 95dvh;
 }
 
+dialog.pine-sheet-dialog:modal {
+  margin: auto auto 0 auto;
+  width: 100%;
+  max-width: 560px;
+  max-height: 86dvh;
+}
+
+@media (min-width: 1024px) {
+  dialog.pine-sheet-dialog:modal {
+    margin: 0 0 0 auto;
+    height: 100dvh;
+    max-height: 100dvh;
+    width: min(440px, 100vw);
+    max-width: 440px;
+  }
+}
+
 dialog::backdrop {
   overflow: hidden;
   overscroll-behavior: contain;
-  background: rgba(4, 4, 7, 0.88);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: rgba(0, 0, 0, 0.78);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
 }
 
 dialog[open] {
@@ -148,12 +208,44 @@ dialog[open] {
   }
 }
 
+@keyframes sheetUp {
+  from {
+    opacity: 0;
+    transform: translateY(36px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes sheetSide {
+  from {
+    opacity: 0;
+    transform: translateX(36px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
 dialog[open] .dialog-surface {
   animation: dialogIn 210ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+dialog[open] .pine-sheet {
+  animation: sheetUp 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (min-width: 1024px) {
+  dialog[open] .pine-sheet {
+    animation: sheetSide 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+
 @keyframes heartPop {
-  0% { transform: scale(0.4); opacity: 0; }
+  0% { transform: scale(0.35); opacity: 0; }
   45% { transform: scale(1.25); opacity: 1; }
   100% { transform: scale(1.05); opacity: 0; }
 }
@@ -172,18 +264,18 @@ dialog[open] .dialog-surface {
 
 @media (min-width: 1024px) {
   ::-webkit-scrollbar {
-    width: 8px;
-    height: 8px;
+    width: 7px;
+    height: 7px;
   }
   ::-webkit-scrollbar-track {
-    background: #09090c;
+    background: #0b0b0e;
   }
   ::-webkit-scrollbar-thumb {
-    background: rgba(244, 63, 94, 0.28);
+    background: rgba(254, 44, 85, 0.3);
     border-radius: 999px;
   }
   ::-webkit-scrollbar-thumb:hover {
-    background: rgba(229, 9, 20, 0.55);
+    background: rgba(254, 44, 85, 0.62);
   }
 }
 
@@ -221,22 +313,25 @@ dialog[open] .dialog-surface {
   scroll-snap-align: center;
 }
 
+/* PineDrama full-screen vertical drama feed */
+.pine-feed-track,
 .shorts-feed-track {
   scroll-snap-type: y mandatory;
   overscroll-behavior-y: contain;
 }
 
+.pine-feed-slide,
 .shorts-slide {
   scroll-snap-align: start;
   scroll-snap-stop: always;
 }
 
-/* Stroked cinema rank numbers (Trending #1-#10) */
+/* Stroked rank numerals (Trending #1-#10) */
 .rank-numeral {
   font-family: var(--font-display);
-  -webkit-text-stroke: 1.5px rgba(244, 63, 94, 0.9);
-  color: rgba(9, 9, 12, 0.85);
-  text-shadow: 0 6px 18px rgba(0, 0, 0, 0.85);
+  -webkit-text-stroke: 1.5px rgba(254, 44, 85, 0.92);
+  color: rgba(11, 11, 14, 0.88);
+  text-shadow: 0 6px 18px rgba(0, 0, 0, 0.9);
 }
 
 @keyframes shimmer {

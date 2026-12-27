@@ -26,7 +26,7 @@ export function CategoryPills({ categories, selectedSlug, onSelect }: CategoryPi
 
   return (
     <div
-      className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 -mx-4 px-4 lg:mx-0 lg:px-0"
+      className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar border-b border-white/[0.08] -mx-4 px-4 lg:mx-0 lg:px-0"
       role="tablist"
       aria-label="Drama genres"
     >
@@ -35,14 +35,14 @@ export function CategoryPills({ categories, selectedSlug, onSelect }: CategoryPi
         role="tab"
         aria-selected={selectedSlug === 'all'}
         onClick={() => onSelect('all')}
-        className={`shrink-0 inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs sm:text-sm font-bold transition-all cursor-pointer whitespace-nowrap min-h-[38px] ${
+        className={`shrink-0 inline-flex items-center gap-1.5 px-3 py-2.5 text-xs sm:text-sm font-bold transition-colors cursor-pointer whitespace-nowrap min-h-[42px] ${
           selectedSlug === 'all'
-            ? 'brand-gradient text-white brand-glow'
-            : 'bg-[#181A22] text-zinc-300 border border-white/[0.08] hover:bg-[#232632] hover:text-white'
+            ? 'pine-tab-active text-white'
+            : 'text-zinc-400 hover:text-zinc-100'
         }`}
       >
-        <Flame className="w-4 h-4" aria-hidden="true" />
-        All Dramas
+        <Flame className={`w-4 h-4 ${selectedSlug === 'all' ? 'text-[#FE2C55]' : ''}`} aria-hidden="true" />
+        All
       </button>
 
       {pills.map((cat) => {
@@ -55,13 +55,13 @@ export function CategoryPills({ categories, selectedSlug, onSelect }: CategoryPi
             role="tab"
             aria-selected={active}
             onClick={() => onSelect(cat.slug)}
-            className={`shrink-0 inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs sm:text-sm font-bold transition-all cursor-pointer whitespace-nowrap min-h-[38px] ${
+            className={`shrink-0 inline-flex items-center gap-1.5 px-3 py-2.5 text-xs sm:text-sm font-bold transition-colors cursor-pointer whitespace-nowrap min-h-[42px] ${
               active
-                ? 'brand-gradient text-white brand-glow'
-                : 'bg-[#181A22] text-zinc-300 border border-white/[0.08] hover:bg-[#232632] hover:text-white'
+                ? 'pine-tab-active text-white'
+                : 'text-zinc-400 hover:text-zinc-100'
             }`}
           >
-            <CategoryIcon name={cat.icon} className="w-3.5 h-3.5" />
+            <CategoryIcon name={cat.icon} className={`w-3.5 h-3.5 ${active ? 'text-[#FE2C55]' : ''}`} />
             {label}
           </button>
         );

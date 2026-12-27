@@ -40,8 +40,8 @@ export function VideoCard({
 
   if (variant === 'landscape') {
     return (
-      <article className="group flex flex-col rounded-2xl bg-[#14151C] border border-white/[0.06] hover:border-[#F43F5E]/45 transition-all duration-200 overflow-hidden shadow-lg">
-        <div className="relative aspect-video w-full overflow-hidden bg-[#0D0E13]">
+      <article className="group flex flex-col rounded-2xl bg-[#141419] border border-white/[0.06] hover:border-[#FE2C55]/45 transition-all duration-200 overflow-hidden shadow-lg">
+        <div className="relative aspect-video w-full overflow-hidden bg-[#0B0B0E]">
           <button
             type="button"
             onClick={() => onPlay(video)}
@@ -90,7 +90,7 @@ export function VideoCard({
             onClick={handlePrimaryClick}
             className="text-left cursor-pointer"
           >
-            <h3 className="font-display font-bold text-sm text-white line-clamp-1 group-hover:text-[#FDA4AF] transition-colors">
+            <h3 className="font-display font-bold text-sm text-white line-clamp-1 group-hover:text-[#FF8DA1] transition-colors">
               {video.title}
             </h3>
           </button>
@@ -108,9 +108,9 @@ export function VideoCard({
   }
 
   return (
-    <article className="group relative flex flex-col rounded-2xl bg-[#14151C] border border-white/[0.06] hover:border-[#E50914]/50 transition-all duration-300 overflow-hidden shadow-lg hover:shadow-[0_16px_36px_rgba(229,9,20,0.2)] hover:-translate-y-0.5">
+    <article className="group relative flex flex-col rounded-2xl bg-[#141419] border border-white/[0.06] hover:border-[#FE2C55]/50 transition-all duration-300 overflow-hidden shadow-lg hover:shadow-[0_16px_36px_rgba(254,44,85,0.2)] hover:-translate-y-0.5">
       {/* Tall PineDrama-style 2:3 Poster Frame */}
-      <div className="relative aspect-[2/3] w-full overflow-hidden bg-[#0E0F15]">
+      <div className="relative aspect-[2/3] w-full overflow-hidden bg-[#0B0B0E]">
         <button
           type="button"
           onClick={handlePrimaryClick}
@@ -123,10 +123,9 @@ export function VideoCard({
             loading="lazy"
             className="w-full h-full object-cover object-center transition-transform duration-500 group-hover:scale-105"
           />
-          {/* Rich cinema bottom vignette */}
           <div
             aria-hidden="true"
-            className="absolute inset-0 bg-gradient-to-t from-[#09090C] via-[#09090C]/20 to-black/35"
+            className="absolute inset-0 bg-gradient-to-t from-[#0B0B0E] via-[#0B0B0E]/20 to-black/35"
           />
         </button>
 
@@ -167,7 +166,7 @@ export function VideoCard({
           aria-label={saved ? `Remove ${video.title} from saved dramas` : `Save ${video.title}`}
           className={`absolute top-2.5 right-2.5 inline-flex items-center justify-center w-8 h-8 rounded-full backdrop-blur-md border transition cursor-pointer ${
             saved
-              ? 'bg-[#E50914] border-[#E50914] text-white'
+              ? 'bg-[#FE2C55] border-[#FE2C55] text-white'
               : 'bg-black/60 border-white/15 text-white/90 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 hover:bg-black/85'
           }`}
         >
@@ -181,7 +180,7 @@ export function VideoCard({
               {rank}
             </span>
           ) : (
-            <span className="px-2 py-0.5 rounded-md bg-[#E50914]/90 text-[10px] font-extrabold text-white shadow">
+            <span className="px-2 py-0.5 rounded-md bg-[#FE2C55]/92 text-[10px] font-extrabold text-white shadow">
               {epLabel}
             </span>
           )}
@@ -209,7 +208,7 @@ export function VideoCard({
           onClick={handlePrimaryClick}
           className="text-left cursor-pointer"
         >
-          <h3 className="font-display font-bold text-[13px] sm:text-sm text-white leading-snug line-clamp-2 group-hover:text-[#FDA4AF] transition-colors">
+          <h3 className="font-display font-bold text-[13px] sm:text-sm text-white leading-snug line-clamp-2 group-hover:text-[#FF8DA1] transition-colors">
             {video.title}
           </h3>
         </button>
@@ -218,7 +217,7 @@ export function VideoCard({
           <span className="truncate">{video.categoryName}</span>
           <span className="inline-flex items-center gap-1 font-semibold text-zinc-300 shrink-0">
             {providerName === 'YouTube' && (
-              <Youtube className="w-3 h-3 text-[#E50914]" aria-hidden="true" />
+              <Youtube className="w-3 h-3 text-[#FE2C55]" aria-hidden="true" />
             )}
             {providerName}
           </span>
@@ -231,7 +230,7 @@ export function VideoCard({
 export function VideoCardSkeleton({ variant = 'poster' }: { variant?: 'poster' | 'landscape' }) {
   if (variant === 'landscape') {
     return (
-      <div aria-hidden="true" className="rounded-2xl bg-[#14151C] border border-white/[0.05] overflow-hidden">
+      <div aria-hidden="true" className="rounded-2xl bg-[#141419] border border-white/[0.05] overflow-hidden">
         <div className="aspect-video w-full skeleton-pulse" />
         <div className="p-3 space-y-2">
           <div className="h-4 w-5/6 rounded skeleton-pulse" />
@@ -241,7 +240,7 @@ export function VideoCardSkeleton({ variant = 'poster' }: { variant?: 'poster' |
     );
   }
   return (
-    <div aria-hidden="true" className="rounded-2xl bg-[#14151C] border border-white/[0.05] overflow-hidden">
+    <div aria-hidden="true" className="rounded-2xl bg-[#141419] border border-white/[0.05] overflow-hidden">
       <div className="aspect-[2/3] w-full skeleton-pulse" />
       <div className="p-3 space-y-2">
         <div className="h-3.5 w-11/12 rounded skeleton-pulse" />

@@ -1,21 +1,21 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { AlertCircle, Clock, ShieldCheck, Youtube } from 'lucide-react';
 import { AdminSettingsView } from './components/AdminSettingsView';
 import { AuthDialog } from './components/AuthDialog';
-import { CategoryPills } from './components/CategoryPills';
+import { AuthView } from './components/AuthView';
+import { CommentsSheet } from './components/CommentsSheet';
 import { DesktopSidebar } from './components/DesktopSidebar';
+import { DiscoverView } from './components/DiscoverView';
 import { DramaDetailsView } from './components/DramaDetailsView';
-import { ExploreView } from './components/ExploreView';
-import { HeroCarousel } from './components/HeroCarousel';
+import { EpisodesSheet } from './components/EpisodesSheet';
+import { HomeFeedView } from './components/HomeFeedView';
+import { InboxView } from './components/InboxView';
 import { LibraryViews } from './components/LibraryViews';
 import { MobileBottomNav } from './components/MobileBottomNav';
 import { ProfileView } from './components/ProfileView';
 import { PwaInstallDialog } from './components/PwaInstallDialog';
-import { ShortsFeed } from './components/ShortsFeed';
 import { ToastContainer } from './components/ToastContainer';
 import { TopHeader } from './components/TopHeader';
-import { VideoRow } from './components/VideoRow';
-import { WatchDialog } from './components/WatchDialog';
+import { VideoPlayerPage } from './components/VideoPlayerPage';
 import { useApp } from './context/AppContext';
 import { usePwaInstall } from './hooks/usePwaInstall';
 import { discoverVideos, getHomeFeed } from './lib/api';
@@ -27,678 +27,514 @@ import type {
   VideoProvider,
 } from './types';
 
+function mapParamToView(raw: string | null): AppView {
+  switch (raw) {
+    case 'home':
+    case 'shorts':
+      return 'home';
+    case 'discover':
+    case 'explore':
+    case 'movies':
+      return 'discover';
+    case 'inbox':
+      return 'inbox';
+    case 'library':
+    case 'favorites':
+    case 'history':
+      return 'library';
+    case 'profile':
+      return 'profile';
+    case 'auth':
+      return 'auth';
+    case 'admin':
+      return 'admin';
+    default:
+      return 'home';
+  }
+}
+
 function readInitialView(): AppView {
   if (typeof window === 'undefined') return 'home';
   const params = new URLSearchParams(window.location.search);
-  const v = params.get('view');
-  if (
-    v === 'home' ||
-    v === 'explore' ||
-    v === 'shorts' ||
-    v === 'movies' ||
-    v === 'library' ||
-    v === 'history' ||
-    v === 'favorites' ||
-    v === 'profile' ||
-    v === 'admin'
-  ) {
-    return v;
-  }
-  return 'home';
+  return mapParamToView(params.get('view'));
 }
 
 export default function App() {
-  const { favorites, history, preferences, isAdmin, addRecentSearch, pushToast } = useApp();
+  const {
+    history,
+    preferences,
+    addRecentSearch,
+    seedEpisodeNotifications,
+    pushToast,
+  } = useApp();
   const pwa = usePwaInstall();
 
   const [activeView, setActiveView] = useState<AppView>(readInitialView);
   const [previousView, setPreviousView] = useState<AppView>('home');
-  const [selectedHomeCategory, setSelectedHomeCategory] = useState<string>('all');
 
-  // Home feed state
+  // Home feed data (shared across HomeFeedView, DiscoverView, Admin, Library)
   const [homeData, setHomeData] = useState<HomeFeedResponse | null>(null);
   const [homeLoading, setHomeLoading] = useState(true);
   const [homeError, setHomeError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
-  // Discover state
+  // Discover search & filter state
   const [searchInput, setSearchInput] = useState('');
-  const [exploreQuery, setExploreQuery] = useState('');
-  const [exploreCategory, setExploreCategory] = useState('all');
-  const [exploreProvider, setExploreProvider] = useState<'all' | VideoProvider>('all');
-  const [exploreOrientation, setExploreOrientation] = useState<'all' | 'vertical' | 'horizontal'>(
-    'all'
-  );
-  const [exploreOrder, setExploreOrder] = useState<'relevance' | 'date' | 'viewCount'>('relevance');
-  const [exploreDuration, setExploreDuration] = useState<'any' | 'short' | 'medium' | 'long'>('any');
-  const [exploreVideos, setExploreVideos] = useState<VideoItem[]>([]);
-  const [exploreLoading, setExploreLoading] = useState(false);
-  const [exploreLoadingMore, setExploreLoadingMore] = useState(false);
-  const [exploreHasMore, setExploreHasMore] = useState(false);
-  const [explorePage, setExplorePage] = useState(1);
-  const [exploreNextToken, setExploreNextToken] = useState<string | null>(null);
-  const [exploreFilteredOut, setExploreFilteredOut] = useState(0);
-  const [exploreEmptyReason, setExploreEmptyReason] = useState<string | undefined>();
-  const [exploreNotice, setExploreNotice] = useState<string | undefined>();
-  const [exploreCached, setExploreCached] = useState(false);
-  const [exploreProviderStatus, setExploreProviderStatus] = useState<ProviderStatusMap | null>(null);
+  const [submittedQuery, setSubmittedQuery] = useState('');
+  const [discoverCategory, setDiscoverCategory] = useState('all');
+  const [discoverProvider, setDiscoverProvider] = useState<'all' | VideoProvider>('all');
+  const [discoverOrientation, setDiscoverOrientation] = useState<'all' | 'vertical' | 'horizontal'>('all');
+  const [discoverOrder, setDiscoverOrder] = useState<'relevance' | 'date' | 'viewCount'>('relevance');
+  const [discoverDuration, setDiscoverDuration] = useState<'any' | 'short' | 'medium' | 'long'>('any');
+  const [discoverVideosList, setDiscoverVideosList] = useState<VideoItem[]>([]);
+  const [discoverLoading, setDiscoverLoading] = useState(false);
+  const [discoverLoadingMore, setDiscoverLoadingMore] = useState(false);
+  const [discoverHasMore, setDiscoverHasMore] = useState(false);
+  const [discoverPage, setDiscoverPage] = useState(1);
+  const [discoverNextToken, setDiscoverNextToken] = useState<string | null>(null);
+  const [discoverFilteredOut, setDiscoverFilteredOut] = useState(0);
+  const [discoverEmptyReason, setDiscoverEmptyReason] = useState<string | undefined>();
+  const [discoverNotice, setDiscoverNotice] = useState<string | undefined>();
+  const [discoverCached, setDiscoverCached] = useState(false);
+  const [discoverProviderStatus, setDiscoverProviderStatus] = useState<ProviderStatusMap | null>(null);
 
-  // Shorts state
-  const [shortsVideos, setShortsVideos] = useState<VideoItem[]>([]);
-  const [shortsLoading, setShortsLoading] = useState(false);
-
-  // Drama Details page & Video Player modal
+  // Active Drama Details & Full-screen Player state
   const [detailsVideo, setDetailsVideo] = useState<VideoItem | null>(null);
-  const [activeVideo, setActiveVideo] = useState<VideoItem | null>(null);
+  const [playerVideo, setPlayerVideo] = useState<VideoItem | null>(null);
+  const [playerQueue, setPlayerQueue] = useState<VideoItem[]>([]);
+
+  // Global PineDrama Sheets
+  const [commentsVideo, setCommentsVideo] = useState<VideoItem | null>(null);
+  const [episodesSheetState, setEpisodesSheetState] = useState<{
+    open: boolean;
+    video: VideoItem | null;
+    episodes: VideoItem[];
+  }>({ open: false, video: null, episodes: [] });
+
+  const syncUrl = useCallback((view: AppView, replace = false) => {
+    if (typeof window === 'undefined') return;
+    if (view === 'details' || view === 'player') return;
+    const url = new URL(window.location.href);
+    if (view === 'home') url.searchParams.delete('view');
+    else url.searchParams.set('view', view);
+    if (replace) window.history.replaceState({ view }, '', url.toString());
+    else window.history.pushState({ view }, '', url.toString());
+  }, []);
+
+  const navigateTo = useCallback(
+    (view: AppView) => {
+      if (view !== activeView) {
+        if (activeView !== 'details' && activeView !== 'player' && activeView !== 'auth') {
+          setPreviousView(activeView);
+        }
+        setActiveView(view);
+        syncUrl(view);
+        window.scrollTo({ top: 0, behavior: 'auto' });
+      }
+    },
+    [activeView, syncUrl]
+  );
+
+  // Listen to browser back/forward
+  useEffect(() => {
+    const onPop = () => {
+      const next = readInitialView();
+      setActiveView(next);
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
 
   useEffect(() => {
     const titles: Record<AppView, string> = {
-      home: 'AIKADA — AI Drama Streaming',
-      explore: 'Discover AI Dramas | AIKADA',
-      shorts: 'Shorts | AIKADA',
-      movies: 'AI Mini Movies | AIKADA',
+      home: 'AIKADA — AI Short Dramas',
+      discover: 'Discover AI Dramas | AIKADA',
       details: detailsVideo ? `${detailsVideo.title} | AIKADA` : 'Drama Details | AIKADA',
-      library: 'Your Library | AIKADA',
-      history: 'Watch History | AIKADA',
-      favorites: 'Saved Dramas | AIKADA',
-      profile: 'Profile & Preferences | AIKADA',
+      player: playerVideo ? `Watching: ${playerVideo.title} | AIKADA` : 'Player | AIKADA',
+      inbox: 'Inbox | AIKADA',
+      profile: 'Profile | AIKADA',
+      library: 'Library | AIKADA',
+      auth: 'Sign In | AIKADA',
       admin: 'Admin Dashboard | AIKADA',
     };
     document.title = titles[activeView];
-  }, [activeView, detailsVideo]);
+  }, [activeView, detailsVideo, playerVideo]);
 
   const loadHome = useCallback(
     async (forceRefresh = false) => {
       if (forceRefresh) setRefreshing(true);
       else setHomeLoading(true);
       setHomeError(null);
-
       try {
         const data = await getHomeFeed(forceRefresh);
         setHomeData(data);
-        if (data.shorts?.length) setShortsVideos(data.shorts);
+        const latestPool = data.newReleases || data.latestEpisodes || data.latest || [];
+        if (latestPool.length > 0) seedEpisodeNotifications(latestPool);
         if (forceRefresh) pushToast('AI drama catalog refreshed!', 'success');
       } catch (err) {
-        setHomeError((err as Error)?.message || 'Unable to load AI dramas right now.');
+        const msg = (err as Error)?.message || 'Failed to load AI drama catalog.';
+        setHomeError(msg);
+        if (forceRefresh) pushToast(msg, 'error');
       } finally {
         setHomeLoading(false);
         setRefreshing(false);
       }
     },
-    [pushToast]
+    [pushToast, seedEpisodeNotifications]
   );
 
   useEffect(() => {
     void loadHome(false);
   }, [loadHome]);
 
-  const runExplore = useCallback(
-    async (opts?: {
-      category?: string;
-      q?: string;
-      provider?: 'all' | VideoProvider;
-      orientation?: 'all' | 'vertical' | 'horizontal';
-      order?: 'relevance' | 'date' | 'viewCount';
-      duration?: 'any' | 'short' | 'medium' | 'long';
-      page?: number;
-      pageToken?: string;
-      append?: boolean;
-      refresh?: boolean;
-    }) => {
-      const cat = opts?.category ?? exploreCategory;
-      const q = opts?.q ?? exploreQuery;
-      const provider = opts?.provider ?? exploreProvider;
-      const orientation = opts?.orientation ?? exploreOrientation;
-      const order = opts?.order ?? exploreOrder;
-      const duration = opts?.duration ?? exploreDuration;
+  const fetchDiscover = useCallback(
+    async (opts?: { page?: number; pageToken?: string; append?: boolean; refresh?: boolean }) => {
       const page = opts?.page ?? 1;
-
-      if (opts?.append) setExploreLoadingMore(true);
-      else {
-        setExploreLoading(true);
-        setExploreEmptyReason(undefined);
-        setExploreNotice(undefined);
-      }
+      const append = Boolean(opts?.append);
+      if (append) setDiscoverLoadingMore(true);
+      else setDiscoverLoading(true);
+      setDiscoverNotice(undefined);
+      setDiscoverEmptyReason(undefined);
 
       try {
+        const isQuery = Boolean(submittedQuery.trim());
         const res = await discoverVideos({
-          category: cat === 'all' ? undefined : cat,
-          q: q || undefined,
-          provider,
-          orientation,
-          order,
-          duration,
+          q: isQuery ? submittedQuery.trim() : undefined,
+          category: !isQuery && discoverCategory !== 'all' ? discoverCategory : undefined,
+          provider: discoverProvider,
+          orientation: discoverOrientation,
+          order: discoverOrder,
+          duration: discoverDuration,
           page,
           pageToken: opts?.pageToken,
           refresh: opts?.refresh,
         });
 
-        setExploreVideos((prev) => {
-          if (!opts?.append) return res.videos;
+        setDiscoverVideosList((prev) => {
+          if (!append) return res.videos;
           const seen = new Set(prev.map((v) => v.id));
           return [...prev, ...res.videos.filter((v) => !seen.has(v.id))];
         });
-        setExplorePage(res.page || page);
-        setExploreHasMore(Boolean(res.hasMore));
-        setExploreNextToken(res.nextPageToken || null);
-        setExploreFilteredOut(res.totalFilteredOut || 0);
-        setExploreEmptyReason(res.emptyReason);
-        setExploreCached(res.cached);
-        setExploreNotice(res.notice);
-        setExploreProviderStatus(res.providerStatus || null);
+        setDiscoverPage(res.page || page);
+        setDiscoverHasMore(Boolean(res.hasMore));
+        setDiscoverNextToken(res.nextPageToken || null);
+        setDiscoverFilteredOut(res.totalFilteredOut || 0);
+        setDiscoverEmptyReason(res.emptyReason);
+        setDiscoverNotice(res.notice);
+        setDiscoverCached(Boolean(res.cached));
+        setDiscoverProviderStatus(res.providerStatus || null);
       } catch (err) {
-        setExploreNotice((err as Error)?.message || 'Discovery search failed.');
-        if (!opts?.append) setExploreVideos([]);
+        setDiscoverNotice((err as Error)?.message || 'Discovery search failed.');
       } finally {
-        setExploreLoading(false);
-        setExploreLoadingMore(false);
+        setDiscoverLoading(false);
+        setDiscoverLoadingMore(false);
       }
     },
     [
-      exploreCategory,
-      exploreQuery,
-      exploreProvider,
-      exploreOrientation,
-      exploreOrder,
-      exploreDuration,
+      discoverCategory,
+      discoverDuration,
+      discoverOrder,
+      discoverOrientation,
+      discoverProvider,
+      submittedQuery,
     ]
   );
 
-  const loadShorts = useCallback(async (refresh = false) => {
-    setShortsLoading(true);
-    try {
-      const res = await discoverVideos({ category: 'shorts', shorts: true, refresh });
-      setShortsVideos(res.videos);
-    } catch {
-      // keep existing verified shorts
-    } finally {
-      setShortsLoading(false);
-    }
-  }, []);
+  const shouldFetchDiscover =
+    activeView === 'discover' &&
+    (Boolean(submittedQuery.trim()) ||
+      discoverCategory !== 'all' ||
+      discoverProvider !== 'all' ||
+      discoverOrientation !== 'all' ||
+      discoverDuration !== 'any');
 
   useEffect(() => {
-    if (
-      activeView === 'explore' &&
-      exploreVideos.length === 0 &&
-      !exploreLoading &&
-      !exploreEmptyReason
-    ) {
-      void runExplore({ page: 1 });
+    if (shouldFetchDiscover) {
+      void fetchDiscover({ page: 1, append: false });
     }
-    if (activeView === 'shorts' && shortsVideos.length === 0 && !shortsLoading) {
-      void loadShorts(false);
-    }
-  }, [
-    activeView,
-    exploreVideos.length,
-    exploreLoading,
-    exploreEmptyReason,
-    shortsVideos.length,
-    shortsLoading,
-    runExplore,
-    loadShorts,
-  ]);
+  }, [fetchDiscover, shouldFetchDiscover]);
 
-  const handleNavigate = useCallback((view: AppView) => {
-    setActiveView(view);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+  const handleSearchSubmit = useCallback(
+    (raw: string) => {
+      const clean = raw.trim();
+      setSearchInput(clean);
+      setSubmittedQuery(clean);
+      if (clean) addRecentSearch(clean);
+      if (activeView !== 'discover') navigateTo('discover');
+    },
+    [activeView, addRecentSearch, navigateTo]
+  );
+
+  const handleClearSearch = useCallback(() => {
+    setSearchInput('');
+    setSubmittedQuery('');
   }, []);
 
   const handleOpenDetails = useCallback(
     (video: VideoItem) => {
-      if (activeView !== 'details') setPreviousView(activeView);
+      if (activeView !== 'details' && activeView !== 'player') setPreviousView(activeView);
       setDetailsVideo(video);
       setActiveView('details');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      window.scrollTo({ top: 0, behavior: 'auto' });
     },
     [activeView]
   );
 
-  const handleSearchSubmit = useCallback(
-    (q: string) => {
-      const trimmed = q.trim();
-      if (trimmed) addRecentSearch(trimmed);
-      setExploreQuery(trimmed);
-      setExploreCategory('all');
-      setActiveView('explore');
-      void runExplore({ q: trimmed, category: 'all', page: 1 });
+  const handleOpenPlayer = useCallback(
+    (video: VideoItem, queue?: VideoItem[]) => {
+      if (activeView !== 'player') setPreviousView(activeView);
+      setPlayerVideo(video);
+      setPlayerQueue(queue && queue.length > 0 ? queue : [video]);
+      setActiveView('player');
+      window.scrollTo({ top: 0, behavior: 'auto' });
     },
-    [addRecentSearch, runExplore]
-  );
-
-  const handleOpenCategoryInExplore = useCallback(
-    (
-      slug: string,
-      opts?: { order?: 'relevance' | 'date' | 'viewCount'; orientation?: 'all' | 'vertical' | 'horizontal' }
-    ) => {
-      const order = opts?.order ?? 'relevance';
-      const orientation = opts?.orientation ?? 'all';
-      setExploreQuery('');
-      setSearchInput('');
-      setExploreCategory(slug);
-      setExploreOrder(order);
-      setExploreOrientation(orientation);
-      setActiveView('explore');
-      void runExplore({ category: slug, q: '', order, orientation, page: 1 });
-    },
-    [runExplore]
-  );
-
-  const allDiscovered = useMemo(() => {
-    const seen = new Set<string>();
-    const pool: VideoItem[] = [];
-    for (const sec of homeData?.sections || []) {
-      for (const v of sec.videos) {
-        if (!seen.has(v.id)) {
-          seen.add(v.id);
-          pool.push(v);
-        }
-      }
-    }
-    return pool;
-  }, [homeData]);
-
-  const recommendedVideos = useMemo(() => {
-    const scores = new Map<string, number>();
-    for (const slug of preferences.preferred_categories) {
-      scores.set(slug, (scores.get(slug) || 0) + 3);
-    }
-    for (const fav of favorites) {
-      scores.set(fav.video.categorySlug, (scores.get(fav.video.categorySlug) || 0) + 2);
-    }
-    for (const h of history) {
-      scores.set(h.video.categorySlug, (scores.get(h.video.categorySlug) || 0) + 1);
-    }
-    const watchedSet = new Set(history.map((h) => h.videoId));
-    return [...allDiscovered]
-      .filter((v) => !watchedSet.has(v.id))
-      .sort((a, b) => (scores.get(b.categorySlug) || 0) - (scores.get(a.categorySlug) || 0))
-      .slice(0, 12);
-  }, [allDiscovered, favorites, history, preferences.preferred_categories]);
-
-  const continueWatchingVideos = useMemo(
-    () =>
-      history
-        .filter(
-          (h) =>
-            h.progressSeconds > 5 &&
-            (h.durationSeconds === 0 || h.progressSeconds < h.durationSeconds - 20)
-        )
-        .slice(0, 10)
-        .map((h) => h.video),
-    [history]
+    [activeView]
   );
 
   const getProgressPercent = useCallback(
     (videoId: string): number | undefined => {
       const entry = history.find((h) => h.videoId === videoId);
-      if (!entry || entry.progressSeconds <= 3) return undefined;
-      if (entry.durationSeconds <= 0) return 15;
-      return Math.min(100, Math.round((entry.progressSeconds / entry.durationSeconds) * 100));
+      if (!entry || entry.durationSeconds <= 0) return undefined;
+      return Math.round((entry.progressSeconds / entry.durationSeconds) * 100);
     },
     [history]
   );
 
-  const relatedFallback = useMemo(() => {
-    const target = activeVideo || detailsVideo;
-    if (!target) return [];
-    const sameCat = allDiscovered.filter(
-      (v) => v.categorySlug === target.categorySlug && v.id !== target.id
-    );
-    const others = allDiscovered.filter(
-      (v) => v.categorySlug !== target.categorySlug && v.id !== target.id
-    );
-    return [...sameCat, ...others].slice(0, 10);
-  }, [activeVideo, detailsVideo, allDiscovered]);
+  // Deduplicated global pool (for Home feed, Admin, Library recommendations)
+  const discoveredPool = useMemo(() => {
+    const all = [
+      ...(homeData?.shorts || []),
+      ...(homeData?.featured || []),
+      ...(homeData?.trending || []),
+      ...(homeData?.popularThisWeek || []),
+      ...(homeData?.newReleases || []),
+      ...(homeData?.sections.flatMap((s) => s.videos) || []),
+    ];
+    const seen = new Set<string>();
+    return all.filter((v) => {
+      if (seen.has(v.id)) return false;
+      seen.add(v.id);
+      return true;
+    });
+  }, [homeData]);
 
-  const categories = homeData?.categories || [];
-  const trendingList = homeData?.trending || [];
-  const popularThisWeek = homeData?.popularThisWeek || [];
-  const newReleases = homeData?.newReleases || homeData?.latest || [];
-  const recentlyAdded = homeData?.recentlyAdded || [];
-  const genreSections = (homeData?.sections || []).filter((s) =>
-    selectedHomeCategory === 'all'
-      ? s.category.slug !== 'trending-dramas'
-      : s.category.slug === selectedHomeCategory
-  );
+  // Vertical Home Feed prioritizes actual Shorts/vertical videos, then trending dramas
+  const homeFeedVideos = useMemo(() => {
+    const shorts = homeData?.shorts || [];
+    const verticalRest = discoveredPool.filter((v) => v.orientation === 'vertical' || v.isShort);
+    const others = homeData?.trending || [];
+    const combined = [...shorts, ...verticalRest, ...others];
+    const seen = new Set<string>();
+    return combined.filter((v) => {
+      if (seen.has(v.id)) return false;
+      seen.add(v.id);
+      return true;
+    });
+  }, [discoveredPool, homeData]);
+
+  const recommendedForLibrary = useMemo(() => {
+    const prefSet = new Set(preferences.preferred_categories);
+    const pool = [...discoveredPool];
+    if (prefSet.size > 0) {
+      pool.sort((a, b) => Number(prefSet.has(b.categorySlug)) - Number(prefSet.has(a.categorySlug)));
+    }
+    return pool.slice(0, 10);
+  }, [discoveredPool, preferences.preferred_categories]);
+
+  const isFullBleed = activeView === 'home' || activeView === 'player' || activeView === 'auth';
+  const showShellNav = activeView !== 'player' && activeView !== 'auth';
 
   return (
-    <div className="min-h-dvh bg-[#09090C] aikada-ambient text-white">
+    <div className="min-h-dvh bg-[#0B0B0E] text-white">
       <a href="#main-content" className="skip-link visually-hidden">
-        Skip to main content
+        Skip to content
       </a>
 
+      {/* Desktop Left Sidebar */}
       <DesktopSidebar
         activeView={activeView}
-        onNavigate={handleNavigate}
-        favoritesCount={favorites.length}
-        historyCount={history.length}
+        providerStatus={discoverProviderStatus || homeData?.providerStatus || null}
+        canInstall={pwa.canPrompt}
         isInstalled={pwa.isInstalled}
+        onNavigate={navigateTo}
         onInstallClick={() => void pwa.promptInstall()}
-        isAdmin={isAdmin}
-        providerStatus={homeData?.providerStatus}
       />
 
-      <div className="lg:pl-64 flex flex-col min-h-dvh">
-        <TopHeader
-          searchQuery={searchInput}
-          onSearchChange={setSearchInput}
-          onSearchSubmit={handleSearchSubmit}
-          onNavigate={handleNavigate}
-          onRefresh={() => {
-            if (activeView === 'explore') void runExplore({ refresh: true, page: 1 });
-            else if (activeView === 'shorts') void loadShorts(true);
-            else void loadHome(true);
-          }}
-          isRefreshing={refreshing || exploreLoading || shortsLoading}
-          latestVideos={newReleases}
-          onPlayVideo={handleOpenDetails}
-          notice={homeData?.notice}
-        />
+      {/* Main Content Area */}
+      <div className={showShellNav ? 'lg:pl-[240px] flex flex-col min-h-dvh' : 'min-h-dvh'}>
+        {!isFullBleed && (
+          <TopHeader
+            searchQuery={searchInput}
+            onSearchChange={setSearchInput}
+            onSearchSubmit={handleSearchSubmit}
+            onNavigate={navigateTo}
+            onRefresh={() => void loadHome(true)}
+            isRefreshing={refreshing}
+            notice={homeError || homeData?.notice}
+          />
+        )}
 
         <main
           id="main-content"
-          tabIndex={-1}
-          className={`flex-1 w-full max-w-[1460px] mx-auto ${
-            activeView === 'shorts'
-              ? 'px-0 sm:px-4 lg:px-7 py-2 sm:py-3 pb-16 lg:pb-4'
-              : 'px-4 lg:px-7 py-5 lg:py-6 pb-24 lg:pb-12'
-          }`}
+          className={
+            isFullBleed
+              ? 'flex-1 w-full'
+              : 'flex-1 w-full max-w-[1440px] mx-auto px-4 lg:px-7 pt-5 pb-24 lg:pb-12 pine-ambient'
+          }
         >
           {activeView === 'home' && (
-            <div className="space-y-8 lg:space-y-10">
-              <h1 className="visually-hidden">AIKADA — AI Drama Streaming Platform</h1>
-
-              {/* Genre Quick Filter Pills */}
-              <CategoryPills
-                categories={categories}
-                selectedSlug={selectedHomeCategory}
-                onSelect={setSelectedHomeCategory}
-              />
-
-              {/* Notice / Quota Warning Banner */}
-              {(homeError || homeData?.notice) && (
-                <div
-                  role="alert"
-                  className="flex flex-wrap items-center gap-3 rounded-2xl bg-amber-500/12 border border-amber-400/30 p-4 text-xs sm:text-sm text-amber-100"
-                >
-                  <AlertCircle className="w-5 h-5 text-amber-300 shrink-0" aria-hidden="true" />
-                  <p className="flex-1 min-w-[200px]">{homeError || homeData?.notice}</p>
-                  <button
-                    type="button"
-                    onClick={() => void loadHome(true)}
-                    className="px-4 py-1.5 rounded-full bg-amber-400/20 hover:bg-amber-400/30 text-amber-200 text-xs font-bold cursor-pointer"
-                  >
-                    Retry
-                  </button>
-                </div>
-              )}
-
-              {/* Featured Drama Hero Banner */}
-              {selectedHomeCategory === 'all' && (
-                <HeroCarousel
-                  videos={homeData?.featured || []}
-                  onPlay={setActiveVideo}
-                  onOpenDetails={handleOpenDetails}
-                  loading={homeLoading}
-                />
-              )}
-
-              {/* Continue Watching (Landscape progress cards) */}
-              {selectedHomeCategory === 'all' && continueWatchingVideos.length > 0 && (
-                <VideoRow
-                  title="Continue Watching"
-                  icon="clock"
-                  variant="landscape"
-                  videos={continueWatchingVideos}
-                  onPlay={setActiveVideo}
-                  onOpenDetails={handleOpenDetails}
-                  onSeeAll={() => handleNavigate('history')}
-                  getProgressPercent={getProgressPercent}
-                />
-              )}
-
-              {/* Initial Skeletons */}
-              {homeLoading && !homeData && (
-                <div className="space-y-8">
-                  <VideoRow title="Trending AI Dramas" icon="flame" videos={[]} onPlay={setActiveVideo} loading />
-                  <VideoRow title="Popular This Week" icon="sparkles" videos={[]} onPlay={setActiveVideo} loading />
-                </div>
-              )}
-
-              {/* Trending AI Dramas (Ranked #1–#10 poster shelf) */}
-              {selectedHomeCategory === 'all' && trendingList.length > 0 && (
-                <VideoRow
-                  title="Trending AI Dramas"
-                  subtitle="Top ranked verified AI dramas right now"
-                  icon="flame"
-                  ranked
-                  videos={trendingList}
-                  onPlay={setActiveVideo}
-                  onOpenDetails={handleOpenDetails}
-                  onSeeAll={() => handleOpenCategoryInExplore('trending-dramas', { order: 'viewCount' })}
-                  getProgressPercent={getProgressPercent}
-                />
-              )}
-
-              {/* Popular This Week */}
-              {selectedHomeCategory === 'all' && popularThisWeek.length > 0 && (
-                <VideoRow
-                  title="Popular This Week"
-                  icon="clapperboard"
-                  videos={popularThisWeek}
-                  onPlay={setActiveVideo}
-                  onOpenDetails={handleOpenDetails}
-                  onSeeAll={() => handleOpenCategoryInExplore('all', { order: 'viewCount' })}
-                  getProgressPercent={getProgressPercent}
-                />
-              )}
-
-              {/* New Releases */}
-              {selectedHomeCategory === 'all' && newReleases.length > 0 && (
-                <VideoRow
-                  title="New Releases"
-                  icon="tv"
-                  videos={newReleases}
-                  onPlay={setActiveVideo}
-                  onOpenDetails={handleOpenDetails}
-                  onSeeAll={() => handleOpenCategoryInExplore('all', { order: 'date' })}
-                  getProgressPercent={getProgressPercent}
-                />
-              )}
-
-              {/* Recommended For You */}
-              {selectedHomeCategory === 'all' && recommendedVideos.length > 0 && (
-                <VideoRow
-                  title="Recommended For You"
-                  icon="sparkles"
-                  videos={recommendedVideos}
-                  onPlay={setActiveVideo}
-                  onOpenDetails={handleOpenDetails}
-                  onSeeAll={() => handleNavigate('explore')}
-                  getProgressPercent={getProgressPercent}
-                />
-              )}
-
-              {/* Recently Added */}
-              {selectedHomeCategory === 'all' && recentlyAdded.length > 0 && (
-                <VideoRow
-                  title="Recently Added"
-                  icon="clock"
-                  videos={recentlyAdded}
-                  onPlay={setActiveVideo}
-                  onOpenDetails={handleOpenDetails}
-                  onSeeAll={() => handleOpenCategoryInExplore('all', { order: 'date' })}
-                  getProgressPercent={getProgressPercent}
-                />
-              )}
-
-              {/* Horizontal Genre Drama Collections (Pinoy Drama, Revenge, Romance, Comedy, Horror, Roblox Story Drama, AI Mini Movies, Mystery) */}
-              {genreSections.map((sec) => (
-                <VideoRow
-                  key={sec.category.slug}
-                  title={sec.category.name}
-                  subtitle={sec.category.description}
-                  icon={sec.category.icon}
-                  videos={sec.videos}
-                  onPlay={setActiveVideo}
-                  onOpenDetails={handleOpenDetails}
-                  onSeeAll={() => handleOpenCategoryInExplore(sec.category.slug)}
-                  getProgressPercent={getProgressPercent}
-                />
-              ))}
-
-              {/* Empty state if strict relevance returns zero dramas */}
-              {!homeLoading && allDiscovered.length === 0 && (
-                <div className="rounded-3xl bg-[#111218] border border-white/[0.08] py-16 px-6 text-center max-w-2xl mx-auto">
-                  <ShieldCheck className="mx-auto w-10 h-10 text-[#FB7185] mb-3" />
-                  <h2 className="font-display font-bold text-xl text-white">
-                    No Verified AI Dramas Available Right Now
-                  </h2>
-                  <p className="mt-2 text-sm text-zinc-400">
-                    {homeError ||
-                      'Unrelated clips, stock footage, and tutorials are strictly excluded. Try refreshing shortly.'}
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => void loadHome(true)}
-                    className="mt-5 px-6 py-2.5 rounded-full brand-gradient text-white text-sm font-bold cursor-pointer"
-                  >
-                    Refresh Dramas
-                  </button>
-                </div>
-              )}
-
-              <footer className="pt-8 border-t border-white/[0.06] flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs text-zinc-400">
-                <div className="flex items-center gap-2">
-                  <Youtube className="w-4 h-4 text-[#E50914] shrink-0" aria-hidden="true" />
-                  <span>
-                    AIKADA streams verified AI dramas via YouTube Data API v3, Pexels Video API, and Pixabay Video API with full creator attribution.
-                  </span>
-                </div>
-                <span className="inline-flex items-center gap-1 shrink-0">
-                  <Clock className="w-3.5 h-3.5" aria-hidden="true" />
-                  AI Stories. Endless Entertainment.
-                </span>
-              </footer>
-            </div>
-          )}
-
-          {activeView === 'details' && detailsVideo && (
-            <DramaDetailsView
-              video={detailsVideo}
-              relatedFallback={relatedFallback}
-              onBack={() => handleNavigate(previousView === 'details' ? 'home' : previousView)}
-              onPlay={setActiveVideo}
+            <HomeFeedView
+              videos={homeFeedVideos}
+              loading={homeLoading}
               onOpenDetails={handleOpenDetails}
+              onOpenPlayer={handleOpenPlayer}
+              onOpenDiscover={() => navigateTo('discover')}
+              onOpenComments={setCommentsVideo}
+              onOpenEpisodes={(video, episodes) =>
+                setEpisodesSheetState({ open: true, video, episodes })
+              }
             />
           )}
 
-          {activeView === 'explore' && (
-            <ExploreView
-              categories={categories}
-              selectedCategory={exploreCategory}
-              onSelectCategory={(slug) => {
-                setExploreCategory(slug);
-                void runExplore({ category: slug, page: 1 });
-              }}
+          {activeView === 'discover' && (
+            <DiscoverView
+              homeFeed={homeData}
+              homeLoading={homeLoading}
+              categories={homeData?.categories || []}
+              selectedCategory={discoverCategory}
+              onSelectCategory={setDiscoverCategory}
               searchQuery={searchInput}
+              submittedQuery={submittedQuery}
               onSearchChange={setSearchInput}
               onSearchSubmit={handleSearchSubmit}
-              provider={exploreProvider}
-              onProviderChange={(p) => {
-                setExploreProvider(p);
-                void runExplore({ provider: p, page: 1 });
-              }}
-              orientation={exploreOrientation}
-              onOrientationChange={(o) => {
-                setExploreOrientation(o);
-                void runExplore({ orientation: o, page: 1 });
-              }}
-              order={exploreOrder}
-              onOrderChange={(o) => {
-                setExploreOrder(o);
-                void runExplore({ order: o, page: 1 });
-              }}
-              duration={exploreDuration}
-              onDurationChange={(d) => {
-                setExploreDuration(d);
-                void runExplore({ duration: d, page: 1 });
-              }}
-              videos={exploreVideos}
-              loading={exploreLoading}
-              loadingMore={exploreLoadingMore}
-              hasMore={exploreHasMore}
+              onClearSearch={handleClearSearch}
+              provider={discoverProvider}
+              onProviderChange={setDiscoverProvider}
+              orientation={discoverOrientation}
+              onOrientationChange={setDiscoverOrientation}
+              order={discoverOrder}
+              onOrderChange={setDiscoverOrder}
+              duration={discoverDuration}
+              onDurationChange={setDiscoverDuration}
+              videos={discoverVideosList}
+              loading={discoverLoading}
+              loadingMore={discoverLoadingMore}
+              hasMore={discoverHasMore}
               onLoadMore={() =>
-                void runExplore({
-                  page: explorePage + 1,
-                  pageToken: exploreNextToken || undefined,
+                void fetchDiscover({
+                  page: discoverPage + 1,
+                  pageToken: discoverNextToken || undefined,
                   append: true,
                 })
               }
-              totalFilteredOut={exploreFilteredOut}
-              emptyReason={exploreEmptyReason}
-              notice={exploreNotice}
-              cached={exploreCached}
-              providerStatus={exploreProviderStatus || homeData?.providerStatus}
-              onRetry={() => void runExplore({ refresh: true, page: 1 })}
-              onPlay={setActiveVideo}
+              totalFilteredOut={discoverFilteredOut}
+              emptyReason={discoverEmptyReason}
+              notice={discoverNotice}
+              cached={discoverCached}
+              providerStatus={discoverProviderStatus || homeData?.providerStatus || null}
+              onRetry={() => {
+                if (shouldFetchDiscover) void fetchDiscover({ page: 1, append: false, refresh: true });
+                else void loadHome(true);
+              }}
+              onPlay={handleOpenPlayer}
               onOpenDetails={handleOpenDetails}
               getProgressPercent={getProgressPercent}
             />
           )}
 
-          {activeView === 'shorts' && (
-            <ShortsFeed
-              videos={shortsVideos}
-              loading={shortsLoading}
-              onRefresh={() => void loadShorts(true)}
-              onOpenWatch={setActiveVideo}
+          {activeView === 'details' && detailsVideo && (
+            <DramaDetailsView
+              video={detailsVideo}
+              relatedFallback={discoveredPool}
+              onBack={() => navigateTo(previousView === 'details' ? 'discover' : previousView)}
+              onPlay={handleOpenPlayer}
               onOpenDetails={handleOpenDetails}
+              onOpenComments={setCommentsVideo}
             />
           )}
 
-          {(activeView === 'library' ||
-            activeView === 'history' ||
-            activeView === 'favorites') && (
-            <LibraryViews
-              mode={activeView}
-              recommendedVideos={recommendedVideos}
-              onPlay={setActiveVideo}
+          {activeView === 'player' && playerVideo && (
+            <VideoPlayerPage
+              video={playerVideo}
+              queue={playerQueue}
+              onSelectVideo={handleOpenPlayer}
+              onBack={() => navigateTo(previousView === 'player' ? 'home' : previousView)}
               onOpenDetails={handleOpenDetails}
-              onExplore={() => handleNavigate('explore')}
+              onOpenComments={setCommentsVideo}
+              onOpenEpisodes={(video, episodes) =>
+                setEpisodesSheetState({ open: true, video, episodes })
+              }
+            />
+          )}
+
+          {activeView === 'inbox' && (
+            <InboxView
+              onOpenDetails={handleOpenDetails}
+              onOpenDiscover={() => navigateTo('discover')}
             />
           )}
 
           {activeView === 'profile' && (
             <ProfileView
-              categories={categories}
+              categories={homeData?.categories || []}
               isInstalled={pwa.isInstalled}
               onInstallClick={() => void pwa.promptInstall()}
-              onNavigate={handleNavigate}
+              onNavigate={navigateTo}
+              onPlay={handleOpenPlayer}
+              onOpenDetails={handleOpenDetails}
+            />
+          )}
+
+          {activeView === 'library' && (
+            <LibraryViews
+              recommendedVideos={recommendedForLibrary}
+              onPlay={handleOpenPlayer}
+              onOpenDetails={handleOpenDetails}
+              onExplore={() => navigateTo('discover')}
+            />
+          )}
+
+          {activeView === 'auth' && (
+            <AuthView
+              onSuccess={() => navigateTo('profile')}
+              onGuestContinue={() => navigateTo('home')}
             />
           )}
 
           {activeView === 'admin' && (
             <AdminSettingsView
               onConfigChanged={() => void loadHome(true)}
-              discoveredPool={allDiscovered}
+              discoveredPool={discoveredPool}
+              onPlay={(v) => handleOpenPlayer(v, discoveredPool)}
+              onOpenDetails={handleOpenDetails}
             />
           )}
         </main>
       </div>
 
-      <MobileBottomNav activeView={activeView} onNavigate={handleNavigate} />
+      {/* Exact PineDrama 4-tab Mobile Bottom Navigation */}
+      <MobileBottomNav activeView={activeView} onNavigate={navigateTo} />
 
-      <WatchDialog
-        video={activeVideo}
-        relatedFallback={relatedFallback}
-        onClose={() => setActiveVideo(null)}
-        onSelectVideo={(next) => setActiveVideo(next)}
-        onOpenDetails={handleOpenDetails}
+      {/* Shared Native Modal Sheets & Dialogs */}
+      <CommentsSheet video={commentsVideo} onClose={() => setCommentsVideo(null)} />
+      <EpisodesSheet
+        open={episodesSheetState.open}
+        title={episodesSheetState.video?.title}
+        currentVideo={episodesSheetState.video}
+        episodes={episodesSheetState.episodes}
+        onSelect={(ep) => {
+          const list = episodesSheetState.episodes.length ? episodesSheetState.episodes : [ep];
+          handleOpenPlayer(ep, list);
+        }}
+        onClose={() => setEpisodesSheetState((s) => ({ ...s, open: false }))}
       />
       <AuthDialog />
-      <PwaInstallDialog open={pwa.showHelp} onClose={() => pwa.setShowHelp(false)} />
+      <PwaInstallDialog
+        open={pwa.showHelp}
+        canPrompt={pwa.canPrompt}
+        onPrompt={() => void pwa.promptInstall()}
+        onClose={() => pwa.setShowHelp(false)}
+      />
       <ToastContainer />
     </div>
   );
