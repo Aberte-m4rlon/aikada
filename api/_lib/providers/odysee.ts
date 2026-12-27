@@ -13,6 +13,8 @@ export function isOdyseeConfigured(): boolean {
 }
 
 const NSFW_TAGS = new Set(['mature', 'nsfw', 'porn', 'xxx', 'hentai', 'adult']);
+const NSFW_TITLE_PATTERN =
+  /(?:^|[\s([\-_/+])(?:18\+|\+18)(?:$|[\s)\]\-_!.,])|\b(?:nsfw|onlyfans|domme|bdsm|hentai|porn|xxx|erotica|nude|explicit)\b/i;
 
 interface LighthouseHit {
   name?: string;
@@ -60,6 +62,9 @@ function mapOdyseeClaim(claim: OdyseeClaim | undefined | null): RawProviderCandi
     ? val.tags.map((t) => decodeHtmlEntities(String(t)).trim()).filter(Boolean)
     : [];
   if (tags.some((t) => NSFW_TAGS.has(t.toLowerCase()))) return null;
+  if (NSFW_TITLE_PATTERN.test(`${val.title || ''} ${name} ${(val.description || '').slice(0, 200)}`)) {
+    return null;
+  }
 
   const thumbnail = (val.thumbnail?.url || '').trim();
   if (!thumbnail) return null;

@@ -1,7 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { fetchDailymotionCandidateById } from '../_lib/providers/dailymotion.js';
 import { fetchOdyseeCandidateById } from '../_lib/providers/odysee.js';
-import { fetchPeerTubeCandidateById } from '../_lib/providers/peertube.js';
+import { fetchPeerTubeCandidateById, isSafePeerTubeHost } from '../_lib/providers/peertube.js';
 import { fetchPixabayCandidateById } from '../_lib/providers/pixabay.js';
 import { fetchYouTubeCandidateById } from '../_lib/providers/youtube.js';
 import {
@@ -35,16 +35,32 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     categoryName: matchedCategory?.name || 'Short Drama',
   };
 
-  const recentPool = await readRecentCachedVideos(60);
+  const recentPool = (await readRecentCachedVideos(60)).filter((v) => {
+    if (v.provider === 'youtube') return false;
+    if (v.provider === 'peertube') {
+      const cleaned = v.id.replace(/^peertube:/i, '');
+      const sepIdx = cleaned.indexOf(':');
+      const host = sepIdx > 0 ? cleaned.slice(0, sepIdx) : '';
+      return isSafePeerTubeHost(host);
+    }
+    return true;
+  });
 
   let video: VideoItem | null = verifyMode ? null : recentPool.find((v) => v.id === rawId) || null;
   let verification: VideoDetailResponse['verification'];
 
-  // 1. Live lookup / HLS media enrichment for PeerTube IDs
+  // 1. Live lookup / HLS media & full description enrichment for PeerTube IDs
   const isPeerTube =
     providerParam === 'peertube' || rawId.toLowerCase().startsWith('peertube:');
-  const needsPeerTubeMedia = Boolean(isPeerTube && video && !video.hlsUrl && !video.videoUrl);
-  if (isPeerTube && (!video || verifyMode || needsPeerTubeMedia)) {
+  const needsPeerTubeEnrich = Boolean(
+    isPeerTube &&
+      video &&
+      ((!video.hlsUrl && !video.videoUrl) ||
+        !video.description ||
+        video.description.trim().endsWith('...') ||
+        video.description.length < 260)
+  );
+  if (isPeerTube && (!video || verifyMode || needsPeerTubeEnrich)) {
     const candidate = await fetchPeerTubeCandidateById(rawId);
     if (candidate) {
       const verdict = evaluateVideoRelevance(candidate, ctx);

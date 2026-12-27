@@ -17,7 +17,7 @@ export default function handler(_req: VercelRequest, res: VercelResponse) {
   res.status(200).json({
     ok: true,
     service: 'AIKADA API',
-    relevanceEngine: 'strict-ai-drama-v4',
+    relevanceEngine: 'strict-ai-drama-v5',
     youtubeConfigured: false,
     supabaseConfigured: isSupabaseConfigured(),
     providers: { peertube, odysee, pixabay, dailymotion, pexels },

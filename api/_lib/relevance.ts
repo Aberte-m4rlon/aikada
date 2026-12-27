@@ -117,6 +117,16 @@ const HARD_NEGATIVE_PATTERNS: RegExp[] = [
   /\bai news\b/i,
   /\bcrypto\b/i,
   /\baffiliate\b/i,
+  // Gaming, esports, retro games
+  /\b(?:cs2|cs2clips|counter[- ]?strike|linuxgaming|gameplay|commodore\s*64|c64|mafia\s*[23]|gta\s*[v5]?|minecraft|fortnite|valorant|halo\s*\d|super mario|earthbound|twitch|streamer)\b/i,
+  // Music performances, concerts, audio roleplay
+  /\b(?:live performance|babymonster|k[- ]?pop|piano concerto|swedish house mafia|asmr|daddiverse|audio roleplay|song cover)\b/i,
+  // Tech, business, news, essays, repairs, meta
+  /\b(?:fluorescent tube|led tube|pinball|skyscrapers|curl maintainer|base model|open[- ]?source|propaganda mill|surveillance capitalism|ai hype theater|freedom cities|governance|revenue model|eu parliament|apple lawsuit|tts bot|replicates my voice|demonstration of|biomnigem|how to become|how i made|for \$\d+|commentary|essay|documentary|keynote|interview)\b/i,
+  // Explicit or crude viral clips
+  /(?:^|[\s([\-_/+])(?:18\+|\+18)(?:$|[\s)\]\-_!.,])|\b(?:domme|bdsm|shits?\s+pants|poops?\s+pants)\b/i,
+  // Pre-1990 classic/retro films
+  /(?:\(|\[|\b)(?:19[0-8]\d)(?:\)|\]|\b)/,
 ];
 
 // Additional negative terms specifically for stock providers (Pexels / Pixabay)
@@ -144,9 +154,9 @@ const STOCK_DISQUALIFIERS: RegExp[] = [
 const TAGALOG_REGIONAL_PATTERN =
   /\b(?:pinoy|tagalog|filipino|pilipino|kwento|kuwento|aswang|multo|pulubi|bilyonaryo|tindera|magulang|itinaboy|minaliit|kabanata|asawa|nanay|tatay|pamilya|mahirap|mayaman|nainlove|katatakutan|ofw|doktora|bangketa)\b/i;
 
-// Authentic PineDrama vertical short-drama signal (used on Dailymotion without falsely setting aiVerified)
+// Authentic PineDrama drama/short-film format signals (excludes bare single genre nouns so unrelated clips cannot bypass hasAiEvidence)
 const PINEDRAMA_SHORT_DRAMA_PATTERN =
-  /\b(?:short drama|complete short drama|full short drama|mini drama|microdrama|micro drama|vertical drama|billionaire|ceo|contract marriage|marriage contract|contract wife|contract husband|werewolf|alpha|mafia boss|mafia|revenge|betrayed|secret heir|hidden billionaire|heiress|divorce|short film|horror short|thriller short)\b/i;
+  /\b(?:short drama|complete short drama|full short drama|mini drama|microdrama|micro drama|vertical drama|contract marriage|marriage contract|contract wife|contract husband|short film|horror short|thriller short|fantasy short|sci[- ]?fi short|animated short|mini movie|short movie|full drama|episode\s*\d+|ep\.?\s*\d+)\b/i;
 
 // High-confidence multi-word positive AI drama signals
 const STRONG_POSITIVE_PATTERNS: Array<{ pattern: RegExp; weight: number }> = [
@@ -557,6 +567,22 @@ export function evaluateVideoRelevance(
       aiVerified: hasAiEvidence,
       aiLabel: 'Excluded',
       reason: 'missing_story_drama_narrative',
+      episodeNumber,
+      seriesKey,
+    };
+  }
+
+  // Reject podcasts/livestreams over 75 minutes unless clearly an AI full movie/drama
+  if (
+    candidate.durationSeconds > 4500 &&
+    !(hasAiEvidence && /\b(?:full movie|full drama|complete)\b/i.test(titleText))
+  ) {
+    return {
+      accepted: false,
+      score: 0,
+      aiVerified: hasAiEvidence,
+      aiLabel: 'Excluded',
+      reason: 'duration_too_long',
       episodeNumber,
       seriesKey,
     };

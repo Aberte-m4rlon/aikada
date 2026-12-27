@@ -34,6 +34,10 @@
   --skeleton-highlight: color-mix(in oklab, #262630 76%, #fda4af);
 }
 
+html {
+  scroll-padding-bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px));
+}
+
 html,
 body {
   background-color: var(--bg-canvas);
@@ -45,6 +49,14 @@ body {
 
 h1, h2, h3, .font-display {
   font-family: var(--font-display);
+}
+
+h1, h2, h3 {
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
 }
 
 .pine-ambient {
@@ -284,13 +296,67 @@ dialog[open] .pine-sheet {
   display: flex;
   overflow-x: auto;
   scroll-snap-type: x proximity;
+  scroll-padding-inline: 1rem;
   overscroll-behavior-x: contain;
   touch-action: pan-x pan-y;
+}
+
+@media (min-width: 1024px) {
+  .drama-shelf-track {
+    scroll-padding-inline: 0;
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .drama-shelf-track {
     scroll-behavior: smooth;
+  }
+}
+
+/* Scrollability edge fade hints (Modern Web Guidance) */
+@property --fade-start {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --fade-end {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@supports (animation-timeline: scroll()) {
+  .scroll-fade-x {
+    --fade-size: 2rem;
+    --fade-dir: right;
+    --fade-start-pos: 0;
+    --fade-end-pos: 100%;
+    mask:
+      linear-gradient(black, black) no-clip subtract,
+      linear-gradient(to var(--fade-dir), black, transparent) var(--fade-start-pos) 0 / var(--fade-start) 100% no-repeat no-clip,
+      linear-gradient(to var(--fade-dir), transparent, black) var(--fade-end-pos) 0 / var(--fade-end) 100% no-repeat no-clip;
+    animation: reveal-fade-start linear both, hide-fade-end linear both;
+    animation-timeline: scroll(self inline);
+    animation-range: 0 var(--fade-size), calc(100% - var(--fade-size)) 100%;
+  }
+
+  .scroll-fade-x:dir(rtl) {
+    --fade-dir: left;
+    --fade-start-pos: 100%;
+    --fade-end-pos: 0;
+  }
+}
+
+@keyframes reveal-fade-start {
+  to {
+    --fade-start: var(--fade-size);
+  }
+}
+
+@keyframes hide-fade-end {
+  from {
+    --fade-end: var(--fade-size);
   }
 }
 
@@ -366,10 +432,20 @@ dialog[open] .pine-sheet {
   }
 }
 
-.pb-safe {
-  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
-}
+@layer utilities {
+  .pb-safe {
+    padding-bottom: max(0.5rem, env(safe-area-inset-bottom, 0px));
+  }
 
-.pt-safe {
-  padding-top: max(0px, env(safe-area-inset-top));
+  .pt-safe {
+    padding-top: max(0px, env(safe-area-inset-top, 0px));
+  }
+
+  .pt-safe-3 {
+    padding-top: calc(0.75rem + env(safe-area-inset-top, 0px));
+  }
+
+  .pb-safe-4 {
+    padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+  }
 }

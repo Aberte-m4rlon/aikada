@@ -34,7 +34,7 @@ export const FALLBACK_CATEGORIES: CategoryConfig[] = [
   {
     slug: 'revenge',
     name: 'Revenge',
-    search_query: 'revenge short film',
+    search_query: 'revenge short drama',
     icon: 'swords',
     description: 'Betrayal, karma, and comeback dramas.',
     is_active: true,
@@ -64,7 +64,7 @@ export const FALLBACK_CATEGORIES: CategoryConfig[] = [
   {
     slug: 'mafia',
     name: 'Mafia',
-    search_query: 'mafia drama short film',
+    search_query: 'crime drama AI short film',
     icon: 'swords',
     description: 'Mafia romance and crime drama short films.',
     is_active: true,
@@ -104,7 +104,7 @@ export const FALLBACK_CATEGORIES: CategoryConfig[] = [
   {
     slug: 'shorts',
     name: 'Shorts',
-    search_query: 'AI short drama',
+    search_query: 'AI short film drama',
     icon: 'zap',
     description: 'Short AI dramas and vertical episodes.',
     is_active: true,
@@ -275,7 +275,7 @@ export async function writeSupabaseCache(
 
 export async function readRecentCachedVideos(limit = 40): Promise<VideoItem[]> {
   const rows = await supabaseRest<Array<{ payload: VideoItem[] }>>(
-    '/rest/v1/youtube_cache?cache_key=like.v5:*&order=fetched_at.desc&select=payload&limit=12'
+    '/rest/v1/youtube_cache?cache_key=like.v6:*&order=fetched_at.desc&select=payload&limit=12'
   );
   if (!rows) return [];
   const seen = new Set<string>();

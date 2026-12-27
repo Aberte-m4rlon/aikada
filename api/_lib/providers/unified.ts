@@ -186,7 +186,7 @@ export async function discoverUnifiedVideos(
   const page = Math.max(1, options.page || 1);
   const nowMs = Date.now();
   const normalizedQuery = normalizeSearchQuery(options.query);
-  const cacheKey = `v5:${options.cacheKey}:p${page}:${options.pageToken || '0'}`;
+  const cacheKey = `v6:${options.cacheKey}:p${page}:${options.pageToken || '0'}`;
 
   // 1. Check in-memory warm cache
   const mem = memoryCache.get(cacheKey);

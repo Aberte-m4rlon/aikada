@@ -1,9 +1,16 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Maximize2 } from 'lucide-react';
 import type { YTPlayerInstance } from '../hooks/useYouTubeIframeApi';
 import type { VideoItem } from '../types';
-import { DailymotionPlayer, type UnifiedPlayerControl } from './DailymotionPlayer';
-import { YouTubePlayer, type PlaybackStateSnapshot } from './YouTubePlayer';
+import type { UnifiedPlayerControl } from './DailymotionPlayer';
+import type { PlaybackStateSnapshot } from './YouTubePlayer';
+
+const DailymotionPlayer = lazy(() =>
+  import('./DailymotionPlayer').then((m) => ({ default: m.DailymotionPlayer }))
+);
+const YouTubePlayer = lazy(() =>
+  import('./YouTubePlayer').then((m) => ({ default: m.YouTubePlayer }))
+);
 
 interface VideoPlayerProps {
   video: VideoItem;
@@ -100,6 +107,7 @@ export function VideoPlayer({
     playerControlOut?.(control);
 
     let destroyed = false;
+    let triedMp4Fallback = false;
     let hlsInstance: { destroy: () => void } | null = null;
 
     const applyStartSeek = () => {
@@ -113,7 +121,16 @@ export function VideoPlayer({
     };
 
     const hlsSrc = isPeerTube ? video.hlsUrl : null;
-    const directSrc = video.videoUrl || video.playerUrl || '';
+    const directSrc = video.videoUrl || (isPeerTube ? '' : video.playerUrl || '');
+
+    const playDirectMp4 = () => {
+      if (!directSrc || destroyed) return false;
+      triedMp4Fallback = true;
+      el.src = directSrc;
+      el.addEventListener('loadedmetadata', applyStartSeek, { once: true });
+      if (autoplay) void el.play().catch(() => {});
+      return true;
+    };
 
     const loadMedia = async () => {
       if (hlsSrc) {
@@ -134,7 +151,17 @@ export function VideoPlayer({
             hlsInstance = hls;
             hls.on(Hls.Events.ERROR, (_evt, data) => {
               if (data.fatal && !destroyed) {
-                setMediaFailed(true);
+                try {
+                  hls.destroy();
+                } catch {
+                  // ignore
+                }
+                hlsInstance = null;
+                if (!triedMp4Fallback && directSrc) {
+                  playDirectMp4();
+                } else {
+                  setMediaFailed(true);
+                }
               }
             });
             hls.loadSource(hlsSrc);
@@ -150,11 +177,7 @@ export function VideoPlayer({
         }
       }
 
-      if (directSrc) {
-        el.src = directSrc;
-        el.addEventListener('loadedmetadata', applyStartSeek, { once: true });
-        if (autoplay) void el.play().catch(() => {});
-      } else if (isPeerTube) {
+      if (!playDirectMp4() && isPeerTube) {
         setMediaFailed(true);
       }
     };
@@ -218,38 +241,42 @@ export function VideoPlayer({
 
   if (provider === 'dailymotion') {
     return (
-      <DailymotionPlayer
-        video={video}
-        startSeconds={startSeconds}
-        autoplay={autoplay}
-        muted={muted}
-        vertical={vertical}
-        onProgress={onProgress}
-        onEnded={onEnded}
-        onPlaybackState={onPlaybackState}
-        onErrorState={onErrorState}
-        playerControlOut={playerControlOut}
-      />
+      <Suspense fallback={<div className="w-full h-full bg-black" />}>
+        <DailymotionPlayer
+          video={video}
+          startSeconds={startSeconds}
+          autoplay={autoplay}
+          muted={muted}
+          vertical={vertical}
+          onProgress={onProgress}
+          onEnded={onEnded}
+          onPlaybackState={onPlaybackState}
+          onErrorState={onErrorState}
+          playerControlOut={playerControlOut}
+        />
+      </Suspense>
     );
   }
 
   if (provider === 'youtube') {
     return (
-      <YouTubePlayer
-        video={video}
-        startSeconds={startSeconds}
-        autoplay={autoplay}
-        muted={muted}
-        vertical={vertical}
-        showCustomControls={showCustomControls}
-        hideVerticalBar={hideVerticalBar}
-        onProgress={onProgress}
-        onEnded={onEnded}
-        onNext={onNext}
-        onPlaybackState={onPlaybackState}
-        onErrorState={onErrorState}
-        playerRefOut={playerRefOut}
-      />
+      <Suspense fallback={<div className="w-full h-full bg-black" />}>
+        <YouTubePlayer
+          video={video}
+          startSeconds={startSeconds}
+          autoplay={autoplay}
+          muted={muted}
+          vertical={vertical}
+          showCustomControls={showCustomControls}
+          hideVerticalBar={hideVerticalBar}
+          onProgress={onProgress}
+          onEnded={onEnded}
+          onNext={onNext}
+          onPlaybackState={onPlaybackState}
+          onErrorState={onErrorState}
+          playerRefOut={playerRefOut}
+        />
+      </Suspense>
     );
   }
 

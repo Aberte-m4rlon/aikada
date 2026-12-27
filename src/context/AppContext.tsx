@@ -35,7 +35,7 @@ const LS_NOTIFICATIONS = 'aikada_notifications_v1';
 const DEFAULT_PREFS: UserPreferences = {
   preferred_categories: [],
   autoplay_next: true,
-  prefer_shorts_muted: false,
+  prefer_shorts_muted: true,
   region_code: 'US',
 };
 
@@ -292,11 +292,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const followKeys = new Set(follows.map((f) => f.creatorKey));
       const candidates = latestVideos.slice(0, 12);
 
-      // Prioritize followed creators first, then top 2 newest verified AI drama episodes
-      const prioritized = [
-        ...candidates.filter((v) => followKeys.has(normalizeCreatorKey(v.channelTitle))),
-        ...candidates.slice(0, 2),
-      ];
+      // Prioritize up to 2 followed creator drops, plus at most 1 highlight for non-followed guests
+      const followedDrops = candidates
+        .filter((v) => followKeys.has(normalizeCreatorKey(v.channelTitle)))
+        .slice(0, 2);
+      const highlight = candidates
+        .filter((v) => !followKeys.has(normalizeCreatorKey(v.channelTitle)))
+        .slice(0, 1);
+      const prioritized = [...followedDrops, ...highlight];
 
       const seen = new Set<string>();
       const fresh: NotificationEntry[] = [];
@@ -315,7 +318,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
           createdAt: v.publishedAt || new Date().toISOString(),
           dedupeKey,
         });
-        if (fresh.length >= 3) break;
       }
 
       if (!fresh.length) return;
@@ -549,7 +551,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
   );
 
   useEffect(() => {
-    void refreshAdminStatus();
     if (!supabase) {
       setAuthLoading(false);
       return;

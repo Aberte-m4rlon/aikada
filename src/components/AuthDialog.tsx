@@ -20,6 +20,8 @@ export function AuthDialog() {
   return (
     <dialog
       ref={dialogRef}
+      role="dialog"
+      aria-modal="true"
       closedby="any"
       aria-label="Account sign in"
       onClose={() => setAuthDialogOpen(false)}

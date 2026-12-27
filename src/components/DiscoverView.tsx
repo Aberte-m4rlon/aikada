@@ -112,10 +112,38 @@ export function DiscoverView({
     [homeFeed]
   );
 
+  const hasNonDefaultFilters =
+    order !== 'relevance' ||
+    provider !== 'all' ||
+    orientation !== 'all' ||
+    duration !== 'any' ||
+    selectedCategory !== 'all' ||
+    isSearchMode;
+
+  const isVerticalGrid =
+    orientation === 'vertical' ||
+    (videos.length > 0 &&
+      videos.filter((v) => v.orientation === 'vertical').length >=
+        Math.ceil(videos.length * 0.6));
+  const gridCardVariant: 'poster' | 'landscape' = isVerticalGrid ? 'poster' : 'landscape';
+  const gridColsClass = isVerticalGrid
+    ? 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4'
+    : 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4';
+
+  const handleResetFilters = () => {
+    onClearSearch();
+    onOrderChange('relevance');
+    onProviderChange('all');
+    onOrientationChange('all');
+    onDurationChange('any');
+    onSelectCategory('all');
+    setFiltersOpen(false);
+  };
+
   return (
     <div className="space-y-5">
-      {/* Compact Sticky Search + Genre Tabs */}
-      <div className="space-y-2.5">
+      {/* Sticky Search + Genre Tabs */}
+      <div className="sticky top-0 z-20 -mx-4 px-4 lg:-mx-7 lg:px-7 pt-2 pb-1 bg-[#0B0B0E]/92 backdrop-blur-xl space-y-2.5">
         <div className="flex items-center gap-2">
           <form
             onSubmit={(e) => {
@@ -137,36 +165,40 @@ export function DiscoverView({
               type="search"
               value={searchQuery}
               onChange={(e) => onSearchChange(e.target.value)}
-              placeholder="Search billionaire, revenge, romance..."
-              className="w-full h-11 pl-10 pr-9 rounded-full bg-[#141419] border border-white/[0.08] text-sm text-white placeholder:text-zinc-500 focus:border-[#FE2C55] transition"
+              placeholder="Search AI dramas..."
+              className="w-full h-11 pl-10 pr-12 rounded-full bg-[#141419] border border-white/[0.08] text-sm text-white placeholder:text-zinc-500 focus:border-[#FE2C55] transition"
             />
             {(searchQuery || isSearchMode) && (
               <button
                 type="button"
                 onClick={onClearSearch}
                 aria-label="Clear search"
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-zinc-400 hover:text-white cursor-pointer"
+                className="absolute right-1 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full flex items-center justify-center text-zinc-400 hover:text-white cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             )}
           </form>
 
-          {!isBrowseAll && (
-            <button
-              type="button"
-              onClick={() => setFiltersOpen((v) => !v)}
-              aria-pressed={filtersOpen}
-              aria-label="Toggle filters"
-              className={`w-11 h-11 rounded-full border flex items-center justify-center shrink-0 transition cursor-pointer ${
-                filtersOpen
-                  ? 'bg-[#FE2C55] border-[#FE2C55] text-white'
-                  : 'bg-[#141419] border-white/[0.08] text-zinc-300 hover:text-white'
-              }`}
-            >
-              <SlidersHorizontal className="w-4 h-4" />
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={() => setFiltersOpen((v) => !v)}
+            aria-pressed={filtersOpen}
+            aria-label="Toggle filters"
+            className={`relative w-11 h-11 rounded-full border flex items-center justify-center shrink-0 transition cursor-pointer ${
+              filtersOpen
+                ? 'bg-[#FE2C55] border-[#FE2C55] text-white'
+                : 'bg-[#141419] border-white/[0.08] text-zinc-300 hover:text-white'
+            }`}
+          >
+            <SlidersHorizontal className="w-4 h-4" />
+            {hasNonDefaultFilters && !filtersOpen && (
+              <span
+                aria-hidden="true"
+                className="absolute top-2 right-2 w-2 h-2 rounded-full bg-[#FE2C55]"
+              />
+            )}
+          </button>
         </div>
 
         <CategoryPills
@@ -179,14 +211,14 @@ export function DiscoverView({
         />
       </div>
 
-      {/* Collapsible Filter Drawer (Only when toggled) */}
-      {!isBrowseAll && filtersOpen && (
+      {/* Collapsible Filter Drawer */}
+      {filtersOpen && (
         <div className="flex flex-wrap items-center gap-2 p-3 rounded-2xl bg-[#141419] border border-white/[0.08]">
           <select
             aria-label="Sort"
             value={order}
             onChange={(e) => onOrderChange(e.target.value as 'relevance' | 'date' | 'viewCount')}
-            className="h-9 px-3 rounded-xl bg-[#1D1D24] border border-white/10 text-xs font-semibold text-white cursor-pointer"
+            className="h-10 px-3 rounded-xl bg-[#1D1D24] border border-white/10 text-xs font-semibold text-white cursor-pointer"
           >
             <option value="relevance">Trending</option>
             <option value="viewCount">Popular</option>
@@ -196,7 +228,7 @@ export function DiscoverView({
             aria-label="Provider"
             value={provider}
             onChange={(e) => onProviderChange(e.target.value as 'all' | VideoProvider)}
-            className="h-9 px-3 rounded-xl bg-[#1D1D24] border border-white/10 text-xs font-semibold text-white cursor-pointer"
+            className="h-10 px-3 rounded-xl bg-[#1D1D24] border border-white/10 text-xs font-semibold text-white cursor-pointer"
           >
             <option value="all">All Sources</option>
             <option value="peertube">PeerTube (AI Films)</option>
@@ -211,7 +243,7 @@ export function DiscoverView({
             onChange={(e) =>
               onOrientationChange(e.target.value as 'all' | 'vertical' | 'horizontal')
             }
-            className="h-9 px-3 rounded-xl bg-[#1D1D24] border border-white/10 text-xs font-semibold text-white cursor-pointer"
+            className="h-10 px-3 rounded-xl bg-[#1D1D24] border border-white/10 text-xs font-semibold text-white cursor-pointer"
           >
             <option value="all">All Formats</option>
             <option value="vertical">9:16 Shorts</option>
@@ -223,13 +255,23 @@ export function DiscoverView({
             onChange={(e) =>
               onDurationChange(e.target.value as 'any' | 'short' | 'medium' | 'long')
             }
-            className="h-9 px-3 rounded-xl bg-[#1D1D24] border border-white/10 text-xs font-semibold text-white cursor-pointer"
+            className="h-10 px-3 rounded-xl bg-[#1D1D24] border border-white/10 text-xs font-semibold text-white cursor-pointer"
           >
             <option value="any">Any Length</option>
             <option value="short">Short</option>
             <option value="medium">Episode</option>
             <option value="long">Full Movie</option>
           </select>
+
+          {hasNonDefaultFilters && (
+            <button
+              type="button"
+              onClick={handleResetFilters}
+              className="h-10 px-4 rounded-xl bg-white/[0.07] hover:bg-white/[0.14] text-xs font-bold text-[#FF8DA1] hover:text-white transition cursor-pointer ml-auto"
+            >
+              Reset
+            </button>
+          )}
         </div>
       )}
 
@@ -307,12 +349,9 @@ export function DiscoverView({
           )}
 
           {loading ? (
-            <div
-              aria-busy="true"
-              className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4"
-            >
-              {Array.from({ length: 10 }).map((_, i) => (
-                <VideoCardSkeleton key={i} variant="poster" />
+            <div aria-busy="true" className={gridColsClass}>
+              {Array.from({ length: 8 }).map((_, i) => (
+                <VideoCardSkeleton key={i} variant={gridCardVariant} />
               ))}
             </div>
           ) : videos.length === 0 ? (
@@ -323,13 +362,7 @@ export function DiscoverView({
               </p>
               <button
                 type="button"
-                onClick={() => {
-                  onClearSearch();
-                  onProviderChange('all');
-                  onOrientationChange('all');
-                  onDurationChange('any');
-                  onSelectCategory('all');
-                }}
+                onClick={handleResetFilters}
                 className="mt-2 px-5 py-2 rounded-full bg-[#FE2C55] text-white text-xs font-bold cursor-pointer"
               >
                 Back to Discover
@@ -337,14 +370,14 @@ export function DiscoverView({
             </div>
           ) : (
             <>
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4">
+              <div className={gridColsClass}>
                 {videos.map((video) => (
                   <VideoCard
                     key={video.id}
                     video={video}
                     onPlay={(v) => onPlay(v, videos)}
                     onOpenDetails={onOpenDetails}
-                    variant="poster"
+                    variant={gridCardVariant}
                     progressPercent={getProgressPercent(video.id)}
                   />
                 ))}

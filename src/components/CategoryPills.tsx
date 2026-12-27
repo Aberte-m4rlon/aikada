@@ -13,7 +13,7 @@ export function CategoryPills({ categories, selectedSlug, onSelect }: CategoryPi
 
   return (
     <div
-      className="flex items-center gap-4 sm:gap-5 overflow-x-auto no-scrollbar border-b border-white/[0.07] -mx-4 px-4 lg:mx-0 lg:px-0"
+      className="scroll-fade-x flex items-center gap-4 sm:gap-5 overflow-x-auto no-scrollbar border-b border-white/[0.07] -mx-4 px-4 scroll-pl-4 lg:mx-0 lg:px-0 lg:scroll-pl-0"
       role="tablist"
       aria-label="Drama genres"
     >

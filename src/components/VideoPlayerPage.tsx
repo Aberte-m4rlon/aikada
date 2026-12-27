@@ -24,6 +24,7 @@ import { formatCleanTitle, formatDurationSeconds } from '../lib/format';
 import type { VideoItem } from '../types';
 import type { UnifiedPlayerControl } from './DailymotionPlayer';
 import { VideoPlayer } from './VideoPlayer';
+import { VideoRow } from './VideoRow';
 import type { PlaybackStateSnapshot } from './YouTubePlayer';
 
 interface VideoPlayerPageProps {
@@ -36,11 +37,31 @@ interface VideoPlayerPageProps {
   onOpenEpisodes: (video: VideoItem, episodes: VideoItem[]) => void;
 }
 
+function sortEpisodesStable(list: VideoItem[]): VideoItem[] {
+  const seen = new Set<string>();
+  const unique = list.filter((item) => {
+    if (!item?.id || seen.has(item.id)) return false;
+    seen.add(item.id);
+    return true;
+  });
+  const hasEpisodeNumbers = unique.some((e) => e.episodeNumber !== null && e.episodeNumber !== undefined);
+  if (!hasEpisodeNumbers) return unique;
+  return unique.sort((a, b) => {
+    const epA = a.episodeNumber ?? 9999;
+    const epB = b.episodeNumber ?? 9999;
+    if (epA !== epB) return epA - epB;
+    const ta = a.publishedAt ? new Date(a.publishedAt).getTime() : 0;
+    const tb = b.publishedAt ? new Date(b.publishedAt).getTime() : 0;
+    return tb - ta;
+  });
+}
+
 export function VideoPlayerPage({
   video,
   queue,
   onSelectVideo,
   onBack,
+  onOpenDetails,
   onOpenComments,
   onOpenEpisodes,
 }: VideoPlayerPageProps) {
@@ -56,15 +77,16 @@ export function VideoPlayerPage({
   } = useApp();
 
   const [liveVideo, setLiveVideo] = useState<VideoItem>(video);
-  const defaultVertical =
-    liveVideo.orientation === 'vertical' || liveVideo.isShort || liveVideo.durationSeconds <= 180;
   const [layoutMode, setLayoutMode] = useState<'vertical' | 'cinema'>(
-    defaultVertical ? 'vertical' : 'cinema'
+    video.orientation === 'vertical' ? 'vertical' : 'cinema'
   );
   const [muted, setMuted] = useState(false);
   const [cleanMode, setCleanMode] = useState(false);
   const [chromeVisible, setChromeVisible] = useState(true);
-  const [episodes, setEpisodes] = useState<VideoItem[]>([]);
+  const [episodes, setEpisodes] = useState<VideoItem[]>(() =>
+    sortEpisodesStable(queue.length > 0 ? queue : [video])
+  );
+  const [related, setRelated] = useState<VideoItem[]>([]);
   const [pb, setPb] = useState<PlaybackStateSnapshot>({
     ready: false,
     playing: false,
@@ -79,6 +101,10 @@ export function VideoPlayerPage({
   const htmlRef = useRef<HTMLVideoElement | null>(null);
   const playerCtrlRef = useRef<UnifiedPlayerControl | null>(null);
   const chromeTimerRef = useRef<number | null>(null);
+  const userSetLayoutRef = useRef(false);
+  const knownEpisodesRef = useRef<Set<string>>(
+    new Set((queue.length > 0 ? queue : [video]).map((v) => v.id))
+  );
 
   const setYtPlayerRef = useCallback((p: YTPlayerInstance | null) => {
     ytRef.current = p;
@@ -94,12 +120,19 @@ export function VideoPlayerPage({
 
   useEffect(() => {
     setLiveVideo(video);
-    const isVert =
-      video.orientation === 'vertical' || video.isShort || video.durationSeconds <= 180;
-    setLayoutMode(isVert ? 'vertical' : 'cinema');
+    const sameDrama = knownEpisodesRef.current.has(video.id);
+    if (!sameDrama) {
+      userSetLayoutRef.current = false;
+      knownEpisodesRef.current = new Set((queue.length > 0 ? queue : [video]).map((v) => v.id));
+      setEpisodes(sortEpisodesStable(queue.length > 0 ? queue : [video]));
+    }
+    if (!userSetLayoutRef.current) {
+      setLayoutMode(video.orientation === 'vertical' ? 'vertical' : 'cinema');
+    }
     setCleanMode(false);
     setChromeVisible(true);
-  }, [video]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [video.id, video.orientation]);
 
   const wakeChrome = useCallback(() => {
     if (cleanMode) return;
@@ -138,14 +171,21 @@ export function VideoPlayerPage({
             return prev;
           });
         }
-        if (res.episodes?.length) {
-          setEpisodes([res.video || video, ...res.episodes.filter((e) => e.id !== video.id)]);
-        } else {
-          setEpisodes(queue.length > 0 ? queue : [video]);
+        if (res.related?.length) {
+          setRelated(res.related.filter((r) => r.id !== video.id));
         }
+        const merged = sortEpisodesStable([
+          ...(queue.length > 0 ? queue : []),
+          res.video || video,
+          ...(res.episodes || []),
+        ]);
+        knownEpisodesRef.current = new Set(merged.map((e) => e.id));
+        setEpisodes(merged);
       })
       .catch(() => {
-        setEpisodes(queue.length > 0 ? queue : [video]);
+        setEpisodes((prev) =>
+          prev.length > 0 ? prev : sortEpisodesStable(queue.length > 0 ? queue : [video])
+        );
       });
     return () => controller.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -226,10 +266,11 @@ export function VideoPlayerPage({
 
   const handleShare = async () => {
     wakeChrome();
+    const shareUrl = window.location.href || sourceUrl;
     try {
-      if (navigator.share) await navigator.share({ title: cleanTitle, url: sourceUrl });
+      if (navigator.share) await navigator.share({ title: cleanTitle, url: shareUrl });
       else {
-        await navigator.clipboard.writeText(sourceUrl);
+        await navigator.clipboard.writeText(shareUrl);
         pushToast('Link copied', 'success');
       }
     } catch {
@@ -250,7 +291,7 @@ export function VideoPlayerPage({
       >
         {/* Minimal Top Bar */}
         <header
-          className={`pointer-events-none absolute top-0 inset-x-0 z-30 flex items-center justify-between gap-2 px-3 pt-3 pb-6 pt-safe bg-gradient-to-b from-black/80 to-transparent transition-opacity duration-200 ${
+          className={`pointer-events-none absolute top-0 inset-x-0 z-30 flex items-center justify-between gap-2 px-3 pt-safe-3 pb-6 bg-gradient-to-b from-black/80 to-transparent transition-opacity duration-200 ${
             showVerticalChrome ? 'opacity-100' : 'opacity-0'
           }`}
         >
@@ -259,7 +300,7 @@ export function VideoPlayerPage({
               type="button"
               onClick={onBack}
               aria-label="Back"
-              className="w-9 h-9 rounded-full bg-black/45 hover:bg-white/15 text-white flex items-center justify-center cursor-pointer shrink-0"
+              className="w-10 h-10 rounded-full bg-black/45 hover:bg-white/15 text-white flex items-center justify-center cursor-pointer shrink-0"
             >
               <ArrowLeft className="w-5 h-5" />
             </button>
@@ -275,7 +316,7 @@ export function VideoPlayerPage({
                 onClick={toggleCaptions}
                 aria-pressed={pb.captionsOn}
                 aria-label="Subtitles"
-                className={`px-2 h-8 rounded-full text-[10px] font-bold flex items-center gap-1 cursor-pointer ${
+                className={`px-2.5 h-9 rounded-full text-[10px] font-bold flex items-center gap-1 cursor-pointer ${
                   pb.captionsOn ? 'bg-[#FE2C55] text-white' : 'bg-black/45 text-white/90'
                 }`}
               >
@@ -288,15 +329,18 @@ export function VideoPlayerPage({
               onClick={() => setCleanMode(true)}
               aria-label="Hide controls"
               title="Hide controls"
-              className="w-8 h-8 rounded-full bg-black/45 hover:bg-white/15 text-white flex items-center justify-center cursor-pointer"
+              className="w-9 h-9 rounded-full bg-black/45 hover:bg-white/15 text-white flex items-center justify-center cursor-pointer"
             >
               <EyeOff className="w-4 h-4" />
             </button>
             <button
               type="button"
-              onClick={() => setLayoutMode('cinema')}
+              onClick={() => {
+                userSetLayoutRef.current = true;
+                setLayoutMode('cinema');
+              }}
               aria-label="Switch to 16:9 cinema"
-              className="w-8 h-8 rounded-full bg-black/45 hover:bg-white/15 text-white flex items-center justify-center cursor-pointer"
+              className="w-9 h-9 rounded-full bg-black/45 hover:bg-white/15 text-white flex items-center justify-center cursor-pointer"
             >
               <RectangleHorizontal className="w-4 h-4" />
             </button>
@@ -332,9 +376,9 @@ export function VideoPlayerPage({
             />
           )}
 
-          {/* Compact Right Rail (kept above Dailymotion's bottom control bar) */}
+          {/* Compact Right Rail (44x44px touch targets) */}
           <div
-            className={`absolute right-2.5 z-20 flex flex-col items-center gap-4 transition-opacity duration-200 ${
+            className={`absolute right-2.5 z-20 flex flex-col items-center gap-2.5 transition-opacity duration-200 ${
               isEmbeddedThirdParty ? 'bottom-32' : 'bottom-24'
             } ${showVerticalChrome ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
           >
@@ -343,34 +387,34 @@ export function VideoPlayerPage({
               onClick={() => void toggleLike(liveVideo)}
               aria-pressed={liked}
               aria-label="Like"
-              className="text-white cursor-pointer"
+              className="w-11 h-11 rounded-full bg-black/35 hover:bg-black/60 backdrop-blur-sm text-white flex items-center justify-center cursor-pointer"
             >
-              <Heart className={`w-7 h-7 drop-shadow ${liked ? 'text-[#FE2C55] fill-current' : ''}`} />
+              <Heart className={`w-6 h-6 drop-shadow ${liked ? 'text-[#FE2C55] fill-current' : ''}`} />
             </button>
             <button
               type="button"
               onClick={() => void toggleFavorite(liveVideo)}
               aria-pressed={saved}
               aria-label="Save"
-              className="text-white cursor-pointer"
+              className="w-11 h-11 rounded-full bg-black/35 hover:bg-black/60 backdrop-blur-sm text-white flex items-center justify-center cursor-pointer"
             >
-              <Bookmark className={`w-7 h-7 drop-shadow ${saved ? 'text-[#FFB800] fill-current' : ''}`} />
+              <Bookmark className={`w-6 h-6 drop-shadow ${saved ? 'text-[#FFB800] fill-current' : ''}`} />
             </button>
             <button
               type="button"
               onClick={() => onOpenComments(liveVideo)}
               aria-label="Comments"
-              className="text-white cursor-pointer"
+              className="w-11 h-11 rounded-full bg-black/35 hover:bg-black/60 backdrop-blur-sm text-white flex items-center justify-center cursor-pointer"
             >
-              <MessageCircle className="w-7 h-7 drop-shadow" />
+              <MessageCircle className="w-6 h-6 drop-shadow" />
             </button>
             <button
               type="button"
               onClick={() => void handleShare()}
               aria-label="Share"
-              className="text-white cursor-pointer"
+              className="w-11 h-11 rounded-full bg-black/35 hover:bg-black/60 backdrop-blur-sm text-white flex items-center justify-center cursor-pointer"
             >
-              <Share2 className="w-6 h-6 drop-shadow" />
+              <Share2 className="w-5 h-5 drop-shadow" />
             </button>
             {showCustomScrubber && (
               <button
@@ -378,17 +422,17 @@ export function VideoPlayerPage({
                 onClick={() => setMuted((m) => !m)}
                 aria-pressed={muted}
                 aria-label={muted ? 'Unmute' : 'Mute'}
-                className="w-9 h-9 rounded-full bg-black/45 flex items-center justify-center text-white cursor-pointer"
+                className="w-11 h-11 rounded-full bg-black/45 flex items-center justify-center text-white cursor-pointer"
               >
-                {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+                {muted ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
               </button>
             )}
           </div>
 
-          {/* Slim Scrubber + 3-Button Row (hidden over Dailymotion iframe fallback controls) */}
+          {/* Slim Scrubber + 3-Button Row */}
           <div
-            className={`absolute inset-x-0 z-20 px-4 pb-safe space-y-2 transition-opacity duration-200 ${
-              isEmbeddedThirdParty && !pb.ready ? 'bottom-16 pointer-events-none' : 'bottom-0 pb-4'
+            className={`absolute inset-x-0 z-20 px-4 space-y-2 transition-opacity duration-200 ${
+              isEmbeddedThirdParty && !pb.ready ? 'bottom-16 pointer-events-none' : 'bottom-0 pb-safe-4'
             } ${showVerticalChrome ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
           >
             {showCustomScrubber && (
@@ -428,18 +472,18 @@ export function VideoPlayerPage({
                   type="button"
                   onClick={togglePlay}
                   aria-label={pb.playing ? 'Pause' : 'Play'}
-                  className="w-10 h-10 rounded-full bg-[#FE2C55] text-white flex items-center justify-center cursor-pointer"
+                  className="w-11 h-11 rounded-full bg-[#FE2C55] text-white flex items-center justify-center cursor-pointer"
                 >
                   {pb.playing ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4 fill-current ml-0.5" />}
                 </button>
               ) : (
-                <div className="w-10" />
+                <div className="w-11" />
               )}
 
               <button
                 type="button"
                 onClick={() => onOpenEpisodes(liveVideo, activeList)}
-                className="inline-flex items-center gap-1.5 px-4 h-9 rounded-full bg-white/15 hover:bg-white/25 backdrop-blur-md text-xs font-bold text-white cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-4 h-10 rounded-full bg-white/15 hover:bg-white/25 backdrop-blur-md text-xs font-bold text-white cursor-pointer"
               >
                 <ListVideo className="w-3.5 h-3.5 text-[#FE2C55]" />
                 Episodes ({activeList.length})
@@ -450,7 +494,7 @@ export function VideoPlayerPage({
                 disabled={!nextEp}
                 onClick={() => nextEp && onSelectVideo(nextEp, activeList)}
                 aria-label="Next episode"
-                className="w-10 h-10 rounded-full bg-white/12 hover:bg-white/25 backdrop-blur-md text-white flex items-center justify-center disabled:opacity-30 cursor-pointer"
+                className="w-11 h-11 rounded-full bg-white/12 hover:bg-white/25 backdrop-blur-md text-white flex items-center justify-center disabled:opacity-30 cursor-pointer"
               >
                 <SkipForward className="w-4 h-4" />
               </button>
@@ -466,7 +510,7 @@ export function VideoPlayerPage({
               }}
               aria-label="Show controls"
               title="Show controls"
-              className="absolute right-4 bottom-5 pb-safe z-30 w-10 h-10 rounded-full bg-black/45 text-white/75 hover:text-white opacity-45 hover:opacity-100 flex items-center justify-center backdrop-blur-sm transition cursor-pointer"
+              className="absolute right-4 bottom-5 pb-safe z-30 w-11 h-11 rounded-full bg-black/45 text-white/75 hover:text-white opacity-45 hover:opacity-100 flex items-center justify-center backdrop-blur-sm transition cursor-pointer"
             >
               <Eye className="w-4 h-4" />
             </button>
@@ -484,22 +528,25 @@ export function VideoPlayerPage({
           type="button"
           onClick={onBack}
           aria-label="Back"
-          className="w-9 h-9 rounded-full bg-white/[0.07] hover:bg-white/[0.15] text-white flex items-center justify-center cursor-pointer"
+          className="w-10 h-10 rounded-full bg-white/[0.07] hover:bg-white/[0.15] text-white flex items-center justify-center cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4" />
         </button>
 
         <button
           type="button"
-          onClick={() => setLayoutMode('vertical')}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#141419] border border-white/10 text-xs font-bold text-zinc-200 cursor-pointer"
+          onClick={() => {
+            userSetLayoutRef.current = true;
+            setLayoutMode('vertical');
+          }}
+          className="inline-flex items-center gap-1.5 min-h-[36px] px-3.5 py-1.5 rounded-full bg-[#141419] border border-white/10 text-xs font-bold text-zinc-200 hover:bg-[#1D1D24] cursor-pointer"
         >
           <RectangleVertical className="w-3.5 h-3.5 text-[#FE2C55]" />
           9:16
         </button>
       </header>
 
-      <div className="max-w-5xl mx-auto px-4 lg:px-6 py-5 space-y-5">
+      <div className="max-w-5xl mx-auto px-4 lg:px-6 py-5 pb-12 space-y-6">
         <div className="rounded-2xl overflow-hidden bg-black">
           <VideoPlayer
             video={liveVideo}
@@ -530,8 +577,8 @@ export function VideoPlayerPage({
               onClick={() => void toggleLike(liveVideo)}
               aria-pressed={liked}
               aria-label="Like"
-              className={`w-10 h-10 rounded-full border flex items-center justify-center cursor-pointer ${
-                liked ? 'bg-[#FE2C55]/20 border-[#FE2C55]/50 text-[#FE2C55]' : 'bg-[#141419] border-white/10 text-white'
+              className={`w-11 h-11 rounded-full border flex items-center justify-center cursor-pointer transition ${
+                liked ? 'bg-[#FE2C55]/20 border-[#FE2C55]/50 text-[#FE2C55]' : 'bg-[#141419] border-white/10 text-white hover:bg-[#1D1D24]'
               }`}
             >
               <Heart className={`w-4 h-4 ${liked ? 'fill-current' : ''}`} />
@@ -541,8 +588,8 @@ export function VideoPlayerPage({
               onClick={() => void toggleFavorite(liveVideo)}
               aria-pressed={saved}
               aria-label="Save"
-              className={`w-10 h-10 rounded-full border flex items-center justify-center cursor-pointer ${
-                saved ? 'bg-[#FFB800]/20 border-[#FFB800]/50 text-[#FFB800]' : 'bg-[#141419] border-white/10 text-white'
+              className={`w-11 h-11 rounded-full border flex items-center justify-center cursor-pointer transition ${
+                saved ? 'bg-[#FFB800]/20 border-[#FFB800]/50 text-[#FFB800]' : 'bg-[#141419] border-white/10 text-white hover:bg-[#1D1D24]'
               }`}
             >
               <Bookmark className={`w-4 h-4 ${saved ? 'fill-current' : ''}`} />
@@ -551,9 +598,17 @@ export function VideoPlayerPage({
               type="button"
               onClick={() => onOpenComments(liveVideo)}
               aria-label="Comments"
-              className="w-10 h-10 rounded-full bg-[#141419] border border-white/10 text-white flex items-center justify-center cursor-pointer"
+              className="w-11 h-11 rounded-full bg-[#141419] border border-white/10 text-white hover:bg-[#1D1D24] flex items-center justify-center cursor-pointer transition"
             >
               <MessageCircle className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleShare()}
+              aria-label="Share"
+              className="w-11 h-11 rounded-full bg-[#141419] border border-white/10 text-white hover:bg-[#1D1D24] flex items-center justify-center cursor-pointer transition"
+            >
+              <Share2 className="w-4 h-4" />
             </button>
           </div>
         </div>
@@ -580,7 +635,7 @@ export function VideoPlayerPage({
                   key={ep.id}
                   type="button"
                   onClick={() => onSelectVideo(ep, activeList)}
-                  className={`h-10 rounded-xl text-xs font-bold border cursor-pointer ${
+                  className={`h-11 rounded-xl text-xs font-bold border cursor-pointer transition ${
                     ep.id === liveVideo.id
                       ? 'bg-[#FE2C55] border-[#FE2C55] text-white'
                       : 'bg-[#141419] border-white/[0.07] text-zinc-200 hover:bg-[#1D1D24]'
@@ -590,6 +645,18 @@ export function VideoPlayerPage({
                 </button>
               ))}
             </div>
+          </div>
+        )}
+
+        {related.length > 0 && (
+          <div className="pt-4 border-t border-white/[0.06]">
+            <VideoRow
+              title="Up Next"
+              videos={related}
+              onPlay={(v) => onSelectVideo(v, related)}
+              onOpenDetails={onOpenDetails}
+              limit={8}
+            />
           </div>
         )}
       </div>

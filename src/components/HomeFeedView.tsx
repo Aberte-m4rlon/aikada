@@ -225,51 +225,53 @@ export function HomeFeedView({
   };
 
   return (
-    <div className="relative w-full h-[calc(100dvh-64px-env(safe-area-inset-bottom,0px))] lg:h-dvh bg-[#000000] overflow-hidden select-none flex items-center justify-center">
+    <div className="relative w-full h-[calc(100dvh-64px-max(0.5rem,env(safe-area-inset-bottom,0px)))] lg:h-dvh bg-[#000000] overflow-hidden select-none flex items-center justify-center">
       {/* Minimal Floating Top Bar: For You | Following + Search */}
       {!cleanMode && (
-        <header className="pointer-events-none absolute top-0 inset-x-0 z-30 flex items-center justify-center px-4 pt-3 pb-6 pt-safe bg-gradient-to-b from-black/75 via-black/30 to-transparent">
-          <div
-            role="tablist"
-            aria-label="Home feed"
-            className="pointer-events-auto flex items-center gap-6"
-          >
+        <header className="pointer-events-none absolute top-0 inset-x-0 z-30 px-4 pt-safe-3 pb-7 bg-gradient-to-b from-black/85 via-black/40 to-transparent">
+          <div className="relative min-h-[44px] flex items-center justify-center">
+            <div
+              role="tablist"
+              aria-label="Home feed"
+              className="pointer-events-auto flex items-center gap-6"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={feedTab === 'following'}
+                onClick={() => setFeedTab('following')}
+                className={`min-h-[40px] flex items-center pb-1 text-[15px] font-extrabold tracking-tight transition cursor-pointer ${
+                  feedTab === 'following'
+                    ? 'pine-tab-active text-white drop-shadow'
+                    : 'text-white/65 hover:text-white'
+                }`}
+              >
+                Following
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={feedTab === 'foryou'}
+                onClick={() => setFeedTab('foryou')}
+                className={`min-h-[40px] flex items-center pb-1 text-[15px] font-extrabold tracking-tight transition cursor-pointer ${
+                  feedTab === 'foryou'
+                    ? 'pine-tab-active text-white drop-shadow'
+                    : 'text-white/65 hover:text-white'
+                }`}
+              >
+                For You
+              </button>
+            </div>
+
             <button
               type="button"
-              role="tab"
-              aria-selected={feedTab === 'following'}
-              onClick={() => setFeedTab('following')}
-              className={`pb-1.5 text-[15px] font-extrabold tracking-tight transition cursor-pointer ${
-                feedTab === 'following'
-                  ? 'pine-tab-active text-white drop-shadow'
-                  : 'text-white/60 hover:text-white'
-              }`}
+              onClick={onOpenDiscover}
+              aria-label="Search dramas"
+              className="pointer-events-auto absolute right-0 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/50 hover:bg-black/75 text-white flex items-center justify-center backdrop-blur-md transition cursor-pointer"
             >
-              Following
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={feedTab === 'foryou'}
-              onClick={() => setFeedTab('foryou')}
-              className={`pb-1.5 text-[15px] font-extrabold tracking-tight transition cursor-pointer ${
-                feedTab === 'foryou'
-                  ? 'pine-tab-active text-white drop-shadow'
-                  : 'text-white/60 hover:text-white'
-              }`}
-            >
-              For You
+              <Search className="w-4 h-4" />
             </button>
           </div>
-
-          <button
-            type="button"
-            onClick={onOpenDiscover}
-            aria-label="Search dramas"
-            className="pointer-events-auto absolute right-3 sm:right-5 top-3 w-9 h-9 rounded-full bg-black/45 hover:bg-black/70 text-white flex items-center justify-center backdrop-blur-md transition cursor-pointer"
-          >
-            <Search className="w-4 h-4" />
-          </button>
         </header>
       )}
 
@@ -340,7 +342,11 @@ export function HomeFeedView({
                       ? undefined
                       : () => handleDoubleTapLike(video)
                   }
-                  className="relative w-full h-full sm:w-auto sm:h-[calc(100%-20px)] sm:aspect-[9/16] sm:rounded-2xl overflow-hidden bg-black shadow-2xl"
+                  className={
+                    video.orientation === 'vertical'
+                      ? 'relative w-full h-full sm:w-auto sm:h-[calc(100%-24px)] sm:aspect-[9/16] sm:rounded-2xl overflow-hidden bg-black shadow-2xl'
+                      : 'relative w-full h-full lg:w-[min(920px,calc(100%-150px))] lg:h-auto lg:aspect-video lg:rounded-2xl overflow-hidden bg-black shadow-2xl'
+                  }
                 >
                   {isActive ? (
                     <VideoPlayer
@@ -348,7 +354,7 @@ export function HomeFeedView({
                       startSeconds={startAt}
                       autoplay
                       muted={muted}
-                      vertical
+                      vertical={video.orientation === 'vertical'}
                       showCustomControls={false}
                       onProgress={(sec, dur) => recordProgress(video, sec, dur)}
                       onErrorState={(hasErr) => handleVideoErrorState(video.id, idx, isActive, hasErr)}
@@ -391,18 +397,32 @@ export function HomeFeedView({
                     </div>
                   )}
 
+                  {showOverlays && isActive && muted && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setMuted(false);
+                      }}
+                      className="absolute left-3.5 top-20 lg:top-4 z-20 inline-flex items-center gap-1.5 min-h-[32px] px-3 rounded-full bg-black/55 hover:bg-black/80 text-[11px] font-bold text-white backdrop-blur-md transition cursor-pointer"
+                    >
+                      <VolumeX className="w-3.5 h-3.5 text-[#FE2C55]" aria-hidden="true" />
+                      Tap for sound
+                    </button>
+                  )}
+
                   {showOverlays && (
                     <>
                       {video.provider !== 'dailymotion' && video.provider !== 'odysee' && (
                         <div
                           aria-hidden="true"
-                          className="pointer-events-none absolute inset-x-0 bottom-0 h-[40%] bg-gradient-to-t from-black/90 via-black/35 to-transparent z-10"
+                          className="pointer-events-none absolute inset-x-0 bottom-0 h-[42%] bg-gradient-to-t from-black/90 via-black/35 to-transparent z-10"
                         />
                       )}
 
-                      {/* Minimal Right Rail: Compact Icons + Hide UI */}
+                      {/* Right Rail: 44x44px touch targets */}
                       <div
-                        className={`absolute right-2.5 z-20 flex flex-col items-center gap-4 ${
+                        className={`absolute right-2.5 z-20 flex flex-col items-center gap-2.5 ${
                           video.provider === 'dailymotion' || video.provider === 'odysee'
                             ? 'bottom-28'
                             : 'bottom-16'
@@ -416,15 +436,15 @@ export function HomeFeedView({
                           }}
                           aria-pressed={liked}
                           aria-label={liked ? 'Unlike' : 'Like'}
-                          className="flex flex-col items-center gap-0.5 text-white cursor-pointer"
+                          className="w-11 h-11 rounded-full bg-black/35 hover:bg-black/60 backdrop-blur-sm flex flex-col items-center justify-center text-white transition cursor-pointer"
                         >
                           <Heart
-                            className={`w-7 h-7 drop-shadow transition ${
+                            className={`w-6 h-6 drop-shadow transition ${
                               liked ? 'text-[#FE2C55] fill-current' : 'text-white'
                             }`}
                           />
                           {video.likeCount !== null && video.likeCount > 0 && (
-                            <span className="text-[10px] font-bold drop-shadow tabular-nums">
+                            <span className="text-[9px] font-bold leading-none mt-0.5 tabular-nums">
                               {formatCompactNumber(video.likeCount + (liked ? 1 : 0))}
                             </span>
                           )}
@@ -438,10 +458,10 @@ export function HomeFeedView({
                           }}
                           aria-pressed={saved}
                           aria-label={saved ? 'Remove from watchlist' : 'Save to watchlist'}
-                          className="text-white cursor-pointer"
+                          className="w-11 h-11 rounded-full bg-black/35 hover:bg-black/60 backdrop-blur-sm flex items-center justify-center text-white transition cursor-pointer"
                         >
                           <Bookmark
-                            className={`w-7 h-7 drop-shadow transition ${
+                            className={`w-6 h-6 drop-shadow transition ${
                               saved ? 'text-[#FFB800] fill-current' : 'text-white'
                             }`}
                           />
@@ -454,9 +474,9 @@ export function HomeFeedView({
                             onOpenComments(video);
                           }}
                           aria-label="Comments"
-                          className="text-white cursor-pointer"
+                          className="w-11 h-11 rounded-full bg-black/35 hover:bg-black/60 backdrop-blur-sm flex items-center justify-center text-white transition cursor-pointer"
                         >
-                          <MessageCircle className="w-7 h-7 drop-shadow" />
+                          <MessageCircle className="w-6 h-6 drop-shadow" />
                         </button>
 
                         <button
@@ -466,9 +486,9 @@ export function HomeFeedView({
                             void handleShare(video);
                           }}
                           aria-label="Share"
-                          className="text-white cursor-pointer"
+                          className="w-11 h-11 rounded-full bg-black/35 hover:bg-black/60 backdrop-blur-sm flex items-center justify-center text-white transition cursor-pointer"
                         >
-                          <Share2 className="w-6 h-6 drop-shadow" />
+                          <Share2 className="w-5 h-5 drop-shadow" />
                         </button>
 
                         <button
@@ -479,9 +499,9 @@ export function HomeFeedView({
                           }}
                           aria-pressed={muted}
                           aria-label={muted ? 'Unmute' : 'Mute'}
-                          className="w-9 h-9 rounded-full bg-black/45 flex items-center justify-center text-white backdrop-blur-sm cursor-pointer"
+                          className="w-11 h-11 rounded-full bg-black/35 hover:bg-black/60 backdrop-blur-sm flex items-center justify-center text-white transition cursor-pointer"
                         >
-                          {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+                          {muted ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
                         </button>
 
                         <button
@@ -492,15 +512,15 @@ export function HomeFeedView({
                           }}
                           aria-label="Hide controls"
                           title="Hide controls"
-                          className="w-9 h-9 rounded-full bg-black/45 hover:bg-black/70 flex items-center justify-center text-white/85 hover:text-white backdrop-blur-sm cursor-pointer"
+                          className="w-11 h-11 rounded-full bg-black/35 hover:bg-black/60 backdrop-blur-sm flex items-center justify-center text-white/90 hover:text-white transition cursor-pointer"
                         >
-                          <EyeOff className="w-4 h-4" />
+                          <EyeOff className="w-5 h-5" />
                         </button>
                       </div>
 
                       {/* Minimal Bottom Overlay: Clean Title + Single Episodes Pill */}
                       <div
-                        className={`absolute left-3.5 right-14 z-20 space-y-2.5 ${
+                        className={`absolute left-3.5 right-16 z-20 space-y-2.5 ${
                           video.provider === 'dailymotion' || video.provider === 'odysee'
                             ? 'bottom-16'
                             : 'bottom-5'
@@ -528,7 +548,7 @@ export function HomeFeedView({
                               isActive && activeEpisodes.length > 0 ? activeEpisodes : [video]
                             );
                           }}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/15 hover:bg-white/25 backdrop-blur-md text-[11px] font-bold text-white transition cursor-pointer"
+                          className="inline-flex items-center gap-1.5 min-h-[36px] px-3.5 py-1.5 rounded-full bg-white/15 hover:bg-white/25 backdrop-blur-md text-[11px] font-bold text-white transition cursor-pointer"
                         >
                           <ListVideo className="w-3.5 h-3.5 text-[#FE2C55]" />
                           {epText} · Episodes

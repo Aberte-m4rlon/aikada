@@ -169,12 +169,25 @@ export function initClosedByFallback() {
 export function formatCleanTitle(raw: string): string {
   const input = (raw || '').trim();
   if (!input) return '';
-  const cleaned = input
+  let cleaned = input
+    .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F]/gu, '')
+    .replace(/¦/g, '·')
+    .replace(/【([^】]+)】/g, '$1 ')
     .replace(/#\S*/g, '')
     .replace(/\s+/g, ' ')
     .replace(/[\s|•\-–—·:]+$/g, '')
     .replace(/^[\s|•\-–—·:]+/g, '')
     .trim();
+
+  const taglineMatch = cleaned.match(
+    /^(.*?)\s*(?:\||¦|—|–|-)\s*(?:a\s+)?(?:cinematic\s+|complete\s+|dark\s+fantasy\s+|horror\s+|mystery\s+|action\s+|psychological\s+thriller\s+|sci[- ]?fi\s+)*(?:ai[- ]?(?:assisted|generated|cinematic)?\s*)?(?:short\s+(?:film|movie|drama)|full\s+film|chroma\s+awards\s+submission).*$/i
+  );
+  if (taglineMatch && taglineMatch[1].trim().length >= 8) {
+    cleaned = taglineMatch[1]
+      .replace(/[\s|•\-–—·:]+$/g, '')
+      .trim();
+  }
+
   return cleaned.length >= 4 ? cleaned : input;
 }
 

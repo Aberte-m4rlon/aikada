@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { AdminSettingsView } from './components/AdminSettingsView';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { Loader2 } from 'lucide-react';
 import { AuthDialog } from './components/AuthDialog';
 import { AuthView } from './components/AuthView';
 import { CommentsSheet } from './components/CommentsSheet';
@@ -17,7 +17,7 @@ import { ToastContainer } from './components/ToastContainer';
 import { VideoPlayerPage } from './components/VideoPlayerPage';
 import { useApp } from './context/AppContext';
 import { usePwaInstall } from './hooks/usePwaInstall';
-import { discoverVideos, getHomeFeed } from './lib/api';
+import { discoverVideos, getHomeFeed, getVideoDetail } from './lib/api';
 import type {
   AppView,
   HomeFeedResponse,
@@ -25,7 +25,11 @@ import type {
   VideoProvider,
 } from './types';
 
-function mapParamToView(raw: string | null): AppView {
+const AdminSettingsView = lazy(() =>
+  import('./components/AdminSettingsView').then((m) => ({ default: m.AdminSettingsView }))
+);
+
+function mapParamToView(raw: string | null, hasId = false): AppView {
   switch (raw) {
     case 'home':
     case 'shorts':
@@ -34,6 +38,10 @@ function mapParamToView(raw: string | null): AppView {
     case 'explore':
     case 'movies':
       return 'discover';
+    case 'details':
+      return hasId ? 'details' : 'discover';
+    case 'player':
+      return hasId ? 'player' : 'home';
     case 'inbox':
       return 'inbox';
     case 'library':
@@ -53,15 +61,17 @@ function mapParamToView(raw: string | null): AppView {
 
 function readInitialView(): AppView {
   if (typeof window === 'undefined') return 'home';
-  return mapParamToView(new URLSearchParams(window.location.search).get('view'));
+  const params = new URLSearchParams(window.location.search);
+  return mapParamToView(params.get('view'), Boolean(params.get('id')));
 }
 
 export default function App() {
-  const { history, addRecentSearch, seedEpisodeNotifications, pushToast } = useApp();
+  const { authMode, history, addRecentSearch, seedEpisodeNotifications, pushToast } = useApp();
   const pwa = usePwaInstall();
 
   const [activeView, setActiveView] = useState<AppView>(readInitialView);
   const [previousView, setPreviousView] = useState<AppView>('home');
+  const [hydratingLink, setHydratingLink] = useState(false);
 
   const [homeData, setHomeData] = useState<HomeFeedResponse | null>(null);
   const [homeLoading, setHomeLoading] = useState(true);
@@ -93,12 +103,23 @@ export default function App() {
     episodes: VideoItem[];
   }>({ open: false, video: null, episodes: [] });
 
-  const syncUrl = useCallback((view: AppView) => {
-    if (typeof window === 'undefined' || view === 'details' || view === 'player') return;
+  const syncUrl = useCallback((view: AppView, targetVideo?: VideoItem | null) => {
+    if (typeof window === 'undefined') return;
     const url = new URL(window.location.href);
-    if (view === 'home') url.searchParams.delete('view');
-    else url.searchParams.set('view', view);
-    window.history.pushState({ view }, '', url.toString());
+    if (view === 'home') {
+      url.searchParams.delete('view');
+      url.searchParams.delete('id');
+      url.searchParams.delete('provider');
+    } else if ((view === 'details' || view === 'player') && targetVideo) {
+      url.searchParams.set('view', view);
+      url.searchParams.set('id', targetVideo.id);
+      url.searchParams.set('provider', targetVideo.provider || 'peertube');
+    } else {
+      url.searchParams.set('view', view);
+      url.searchParams.delete('id');
+      url.searchParams.delete('provider');
+    }
+    window.history.pushState({ view, id: targetVideo?.id }, '', url.toString());
   }, []);
 
   const navigateTo = useCallback(
@@ -121,7 +142,61 @@ export default function App() {
     return () => window.removeEventListener('popstate', onPop);
   }, []);
 
+  // Hydrate deep-linked ?view=details&id=... or ?view=player&id=...
   useEffect(() => {
+    const needsDetails = activeView === 'details' && !detailsVideo;
+    const needsPlayer = activeView === 'player' && !playerVideo;
+    if (!needsDetails && !needsPlayer) return;
+
+    const params = new URLSearchParams(window.location.search);
+    const id = params.get('id')?.trim();
+    const provider = (params.get('provider')?.trim().toLowerCase() || undefined) as
+      | VideoProvider
+      | undefined;
+
+    if (!id) {
+      setActiveView('discover');
+      syncUrl('discover');
+      return;
+    }
+
+    const controller = new AbortController();
+    setHydratingLink(true);
+    getVideoDetail(id, undefined, provider, controller.signal)
+      .then((res) => {
+        if (!res.video) {
+          pushToast('Drama not found', 'error');
+          setActiveView('discover');
+          syncUrl('discover');
+          return;
+        }
+        if (needsDetails) {
+          setDetailsVideo(res.video);
+        } else {
+          setPlayerVideo(res.video);
+          setPlayerQueue([res.video, ...(res.episodes || []).filter((e) => e.id !== res.video!.id)]);
+        }
+      })
+      .catch(() => {
+        if (controller.signal.aborted) return;
+        pushToast('Drama unavailable', 'error');
+        setActiveView('discover');
+        syncUrl('discover');
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setHydratingLink(false);
+      });
+
+    return () => controller.abort();
+  }, [activeView, detailsVideo, playerVideo, pushToast, syncUrl]);
+
+  useEffect(() => {
+    const authTitle =
+      authMode === 'signup'
+        ? 'Sign up | AIKADA'
+        : authMode === 'forgot'
+          ? 'Reset password | AIKADA'
+          : 'Log in | AIKADA';
     const titles: Record<AppView, string> = {
       home: 'AIKADA — AI Short Dramas',
       discover: 'Discover | AIKADA',
@@ -130,11 +205,11 @@ export default function App() {
       inbox: 'Inbox | AIKADA',
       profile: 'Profile | AIKADA',
       library: 'Library | AIKADA',
-      auth: 'Log in | AIKADA',
+      auth: authTitle,
       admin: 'Admin | AIKADA',
     };
     document.title = titles[activeView];
-  }, [activeView, detailsVideo, playerVideo]);
+  }, [activeView, authMode, detailsVideo, playerVideo]);
 
   const loadHome = useCallback(
     async (forceRefresh = false) => {
@@ -241,9 +316,10 @@ export default function App() {
       if (activeView !== 'details' && activeView !== 'player') setPreviousView(activeView);
       setDetailsVideo(video);
       setActiveView('details');
+      syncUrl('details', video);
       window.scrollTo({ top: 0, behavior: 'auto' });
     },
-    [activeView]
+    [activeView, syncUrl]
   );
 
   const handleOpenPlayer = useCallback(
@@ -252,9 +328,10 @@ export default function App() {
       setPlayerVideo(video);
       setPlayerQueue(queue && queue.length > 0 ? queue : [video]);
       setActiveView('player');
+      syncUrl('player', video);
       window.scrollTo({ top: 0, behavior: 'auto' });
     },
-    [activeView]
+    [activeView, syncUrl]
   );
 
   const getProgressPercent = useCallback(
@@ -374,30 +451,40 @@ export default function App() {
             />
           )}
 
-          {activeView === 'details' && detailsVideo && (
-            <DramaDetailsView
-              video={detailsVideo}
-              relatedFallback={discoveredPool}
-              onBack={() => navigateTo(previousView === 'details' ? 'discover' : previousView)}
-              onPlay={handleOpenPlayer}
-              onOpenDetails={handleOpenDetails}
-              onOpenComments={setCommentsVideo}
-            />
-          )}
+          {activeView === 'details' &&
+            (detailsVideo ? (
+              <DramaDetailsView
+                video={detailsVideo}
+                relatedFallback={discoveredPool}
+                onBack={() => navigateTo(previousView === 'details' ? 'discover' : previousView)}
+                onPlay={handleOpenPlayer}
+                onOpenDetails={handleOpenDetails}
+                onOpenComments={setCommentsVideo}
+              />
+            ) : hydratingLink ? (
+              <div className="flex items-center justify-center min-h-[60vh]">
+                <Loader2 className="w-6 h-6 animate-spin text-[#FE2C55]" />
+              </div>
+            ) : null)}
 
-          {activeView === 'player' && playerVideo && (
-            <VideoPlayerPage
-              video={playerVideo}
-              queue={playerQueue}
-              onSelectVideo={handleOpenPlayer}
-              onBack={() => navigateTo(previousView === 'player' ? 'home' : previousView)}
-              onOpenDetails={handleOpenDetails}
-              onOpenComments={setCommentsVideo}
-              onOpenEpisodes={(video, episodes) =>
-                setEpisodesSheetState({ open: true, video, episodes })
-              }
-            />
-          )}
+          {activeView === 'player' &&
+            (playerVideo ? (
+              <VideoPlayerPage
+                video={playerVideo}
+                queue={playerQueue}
+                onSelectVideo={handleOpenPlayer}
+                onBack={() => navigateTo(previousView === 'player' ? 'home' : previousView)}
+                onOpenDetails={handleOpenDetails}
+                onOpenComments={setCommentsVideo}
+                onOpenEpisodes={(video, episodes) =>
+                  setEpisodesSheetState({ open: true, video, episodes })
+                }
+              />
+            ) : hydratingLink ? (
+              <div className="flex items-center justify-center min-h-[60vh]">
+                <Loader2 className="w-6 h-6 animate-spin text-[#FE2C55]" />
+              </div>
+            ) : null)}
 
           {activeView === 'inbox' && (
             <InboxView
@@ -433,12 +520,20 @@ export default function App() {
           )}
 
           {activeView === 'admin' && (
-            <AdminSettingsView
-              onConfigChanged={() => void loadHome(true)}
-              discoveredPool={discoveredPool}
-              onPlay={(v) => handleOpenPlayer(v, discoveredPool)}
-              onOpenDetails={handleOpenDetails}
-            />
+            <Suspense
+              fallback={
+                <div className="flex items-center justify-center py-20">
+                  <Loader2 className="w-6 h-6 animate-spin text-[#FE2C55]" />
+                </div>
+              }
+            >
+              <AdminSettingsView
+                onConfigChanged={() => void loadHome(true)}
+                discoveredPool={discoveredPool}
+                onPlay={(v) => handleOpenPlayer(v, discoveredPool)}
+                onOpenDetails={handleOpenDetails}
+              />
+            </Suspense>
           )}
         </main>
       </div>

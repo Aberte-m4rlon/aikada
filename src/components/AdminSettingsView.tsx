@@ -272,7 +272,7 @@ export function AdminSettingsView({
     if (!supabase || !isAdmin) return;
     const target = extractVideoLookupTarget(videoIdRaw);
     if (!target) {
-      pushToast('Enter a Dailymotion URL/ID, peertube:host:uuid, or pixabay:id.', 'error');
+      pushToast('Enter a PeerTube URL/ID, Odysee URL/ID, Dailymotion ID, or pixabay:id.', 'error');
       return;
     }
     setBusy(true);
@@ -355,7 +355,7 @@ export function AdminSettingsView({
     const target = extractVideoLookupTarget(raw);
     const id = target?.id || raw;
     if (!id) {
-      pushToast('Enter a Dailymotion URL/ID, peertube:host:uuid, or pixabay:id to verify.', 'error');
+      pushToast('Enter a PeerTube URL/ID, Odysee URL/ID, Dailymotion ID, or pixabay:id.', 'error');
       return;
     }
     setVerifyInput(id);
@@ -416,7 +416,7 @@ export function AdminSettingsView({
   ];
 
   return (
-    <div className="space-y-6 max-w-6xl">
+    <div className="space-y-6 max-w-6xl mx-auto">
       <div className="flex items-center justify-between gap-4">
         <h1 className="font-display font-extrabold text-2xl text-white">Admin</h1>
         <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/15 text-[11px] font-bold text-emerald-300">

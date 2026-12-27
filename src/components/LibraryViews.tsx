@@ -21,7 +21,7 @@ export function LibraryViews({ onPlay, onOpenDetails, onExplore }: LibraryViewPr
   );
 
   return (
-    <div className="max-w-4xl space-y-5">
+    <div className="max-w-5xl mx-auto space-y-5">
       <div className="flex items-center justify-between gap-3">
         <h1 className="font-display font-extrabold text-2xl text-white">Library</h1>
         {tab === 'history' && history.length > 0 && (
@@ -84,11 +84,12 @@ export function LibraryViews({ onPlay, onOpenDetails, onExplore }: LibraryViewPr
         (favorites.length === 0 ? (
           <EmptyLib text="No saved dramas yet" onExplore={onExplore} />
         ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
             {favorites.map((entry) => (
               <VideoCard
                 key={entry.videoId}
                 video={entry.video}
+                variant={entry.video.orientation === 'vertical' ? 'poster' : 'landscape'}
                 onPlay={(v) => onPlay(v, favorites.map((f) => f.video))}
                 onOpenDetails={onOpenDetails}
               />
@@ -100,11 +101,12 @@ export function LibraryViews({ onPlay, onOpenDetails, onExplore }: LibraryViewPr
         (history.length === 0 ? (
           <EmptyLib text="No watch history yet" onExplore={onExplore} />
         ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
             {history.map((entry) => (
               <VideoCard
                 key={entry.videoId}
                 video={entry.video}
+                variant={entry.video.orientation === 'vertical' ? 'poster' : 'landscape'}
                 onPlay={(v) => onPlay(v, history.map((h) => h.video))}
                 onOpenDetails={onOpenDetails}
                 progressPercent={
@@ -119,6 +121,8 @@ export function LibraryViews({ onPlay, onOpenDetails, onExplore }: LibraryViewPr
 
       <dialog
         ref={setConfirmDialogEl}
+        role="dialog"
+        aria-modal="true"
         closedby="any"
         aria-labelledby="clear-history-title"
         className="w-[min(92vw,340px)]"
@@ -162,7 +166,7 @@ function EmptyLib({ text, onExplore }: { text: string; onExplore: () => void }) 
         onClick={onExplore}
         className="px-5 py-2 rounded-full bg-[#FE2C55] text-white text-xs font-bold cursor-pointer"
       >
-        Discover
+        Explore Dramas
       </button>
     </div>
   );

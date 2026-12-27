@@ -1,7 +1,7 @@
-import { useEffect, useId, useRef } from 'react';
-import { ListVideo, Play, Sparkles, X } from 'lucide-react';
+import { useEffect, useId, useRef, useState } from 'react';
+import { Film, ListVideo, Play, Sparkles, X } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { formatViewCount } from '../lib/format';
+import { formatCleanTitle, formatViewCount } from '../lib/format';
 import type { VideoItem } from '../types';
 
 interface EpisodesSheetProps {
@@ -40,6 +40,8 @@ export function EpisodesSheet({
   return (
     <dialog
       ref={dialogRef}
+      role="dialog"
+      aria-modal="true"
       closedby="any"
       aria-labelledby={headingId}
       onClose={onClose}
@@ -57,7 +59,7 @@ export function EpisodesSheet({
               className="font-display font-bold text-base text-white flex items-center gap-2"
             >
               <ListVideo className="w-4 h-4 text-[#FE2C55]" aria-hidden="true" />
-              <span className="truncate">{title || 'Episodes'}</span>
+              <span className="truncate">{title ? formatCleanTitle(title) : 'Episodes'}</span>
             </h2>
             <p className="text-[11px] text-zinc-400 mt-0.5">
               {list.length} {list.length === 1 ? 'Episode' : 'Episodes'} available
@@ -67,7 +69,7 @@ export function EpisodesSheet({
             type="button"
             onClick={onClose}
             aria-label="Close episodes"
-            className="w-9 h-9 rounded-full bg-white/[0.07] hover:bg-white/[0.15] text-zinc-200 flex items-center justify-center transition cursor-pointer shrink-0"
+            className="w-10 h-10 rounded-full bg-white/[0.07] hover:bg-white/[0.15] text-zinc-200 flex items-center justify-center transition cursor-pointer shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
@@ -133,65 +135,17 @@ export function EpisodesSheet({
                       ? Math.min(100, (prog.progressSeconds / prog.durationSeconds) * 100)
                       : 0;
                   return (
-                    <button
+                    <EpisodeRow
                       key={`row-${ep.id}`}
-                      type="button"
-                      onClick={() => {
+                      ep={ep}
+                      idx={idx}
+                      active={active}
+                      pct={pct}
+                      onPick={() => {
                         onSelect(ep);
                         onClose();
                       }}
-                      className={`w-full flex items-center gap-3 p-2 rounded-2xl border text-left transition cursor-pointer ${
-                        active
-                          ? 'bg-[#FE2C55]/15 border-[#FE2C55]/50'
-                          : 'bg-[#1D1D24]/70 border-white/[0.06] hover:bg-[#262630]'
-                      }`}
-                    >
-                      <div className="relative w-20 aspect-[16/10] rounded-xl overflow-hidden bg-black shrink-0">
-                        <img
-                          src={ep.thumbnail}
-                          alt=""
-                          loading="lazy"
-                          className="w-full h-full object-cover"
-                        />
-                        {active && (
-                          <span className="absolute inset-0 bg-black/55 flex items-center justify-center">
-                            <Play className="w-4 h-4 text-[#FE2C55] fill-current" />
-                          </span>
-                        )}
-                        {ep.duration && (
-                          <span className="absolute bottom-1 right-1 px-1 rounded bg-black/85 text-[9px] font-bold text-white tabular-nums">
-                            {ep.duration}
-                          </span>
-                        )}
-                        {pct > 2 && (
-                          <div className="absolute bottom-0 inset-x-0 h-0.5 bg-white/20">
-                            <div className="h-full bg-[#FE2C55]" style={{ width: `${pct}%` }} />
-                          </div>
-                        )}
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-1.5">
-                          <span className="text-[10px] font-extrabold uppercase tracking-wide text-[#FE2C55]">
-                            Ep {ep.episodeNumber || idx + 1}
-                          </span>
-                          {ep.aiVerified && (
-                            <Sparkles className="w-3 h-3 text-[#FFB800]" aria-hidden="true" />
-                          )}
-                          {active && (
-                            <span className="text-[10px] font-bold text-white bg-[#FE2C55] px-1.5 py-0.5 rounded-full">
-                              Playing
-                            </span>
-                          )}
-                        </div>
-                        <p className="text-xs sm:text-sm font-semibold text-white line-clamp-2 mt-0.5">
-                          {ep.title}
-                        </p>
-                        <p className="text-[11px] text-zinc-400 mt-0.5 truncate">
-                          {ep.channelTitle}
-                          {ep.viewCount !== null ? ` • ${formatViewCount(ep.viewCount)}` : ''}
-                        </p>
-                      </div>
-                    </button>
+                    />
                   );
                 })}
               </div>
@@ -200,5 +154,86 @@ export function EpisodesSheet({
         </div>
       </div>
     </dialog>
+  );
+}
+
+function EpisodeRow({
+  ep,
+  idx,
+  active,
+  pct,
+  onPick,
+}: {
+  ep: VideoItem;
+  idx: number;
+  active: boolean;
+  pct: number;
+  onPick: () => void;
+}) {
+  const [imgFailed, setImgFailed] = useState(false);
+  const thumb = ep.thumbnail || ep.thumbnailHigh || '';
+  return (
+    <button
+      type="button"
+      onClick={onPick}
+      className={`w-full flex items-center gap-3 p-2 rounded-2xl border text-left transition cursor-pointer ${
+        active
+          ? 'bg-[#FE2C55]/15 border-[#FE2C55]/50'
+          : 'bg-[#1D1D24]/70 border-white/[0.06] hover:bg-[#262630]'
+      }`}
+    >
+      <div className="relative w-20 aspect-[16/10] rounded-xl overflow-hidden bg-black shrink-0">
+        {imgFailed || !thumb ? (
+          <div className="w-full h-full bg-[#1D1D24] flex items-center justify-center">
+            <Film className="w-4 h-4 text-[#FE2C55]/70" aria-hidden="true" />
+          </div>
+        ) : (
+          <img
+            src={thumb}
+            alt=""
+            loading="lazy"
+            onError={() => setImgFailed(true)}
+            className="w-full h-full object-cover"
+          />
+        )}
+        {active && (
+          <span className="absolute inset-0 bg-black/55 flex items-center justify-center">
+            <Play className="w-4 h-4 text-[#FE2C55] fill-current" />
+          </span>
+        )}
+        {ep.duration && (
+          <span className="absolute bottom-1 right-1 px-1 rounded bg-black/85 text-[9px] font-bold text-white tabular-nums">
+            {ep.duration}
+          </span>
+        )}
+        {pct > 2 && (
+          <div className="absolute bottom-0 inset-x-0 h-0.5 bg-white/20">
+            <div className="h-full bg-[#FE2C55]" style={{ width: `${pct}%` }} />
+          </div>
+        )}
+      </div>
+      <div className="flex-1 min-w-0">
+        <div className="flex items-center gap-1.5">
+          <span className="text-[10px] font-extrabold uppercase tracking-wide text-[#FE2C55]">
+            Ep {ep.episodeNumber || idx + 1}
+          </span>
+          {ep.aiVerified && (
+            <Sparkles className="w-3 h-3 text-[#FFB800]" aria-hidden="true" />
+          )}
+          {active && (
+            <span className="text-[10px] font-bold text-white bg-[#FE2C55] px-1.5 py-0.5 rounded-full">
+              Playing
+            </span>
+          )}
+        </div>
+        <p className="text-xs sm:text-sm font-semibold text-white line-clamp-2 mt-0.5">
+          {formatCleanTitle(ep.title)}
+        </p>
+        <p className="text-[11px] text-zinc-400 mt-0.5 truncate">
+          {ep.channelTitle}
+          {ep.viewCount !== null ? ` • ${formatViewCount(ep.viewCount)}` : ''}
+        </p>
+      </div>
+    </button>
   );
 }

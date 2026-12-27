@@ -99,7 +99,7 @@ export function ProfileView({
   const initials = displayName.slice(0, 1).toUpperCase();
 
   return (
-    <div className="max-w-3xl space-y-6">
+    <div className="max-w-4xl mx-auto space-y-6">
       {/* Minimal Top Bar: Handle + Settings Gear */}
       <div className="flex items-center justify-between">
         <span className="font-display font-bold text-sm text-zinc-400">{handle}</span>
@@ -108,7 +108,7 @@ export function ProfileView({
           onClick={() => setSettingsOpen((v) => !v)}
           aria-pressed={settingsOpen}
           aria-label="Settings"
-          className="w-9 h-9 rounded-full bg-white/[0.06] hover:bg-white/[0.12] text-zinc-200 flex items-center justify-center cursor-pointer"
+          className="w-10 h-10 rounded-full bg-white/[0.06] hover:bg-white/[0.12] text-zinc-200 flex items-center justify-center cursor-pointer"
         >
           {settingsOpen ? <X className="w-4 h-4" /> : <Settings className="w-4 h-4" />}
         </button>
@@ -139,18 +139,22 @@ export function ProfileView({
           )}
         </h1>
 
-        <div className="mt-4 flex items-center gap-7">
+        <div className="mt-4 flex items-center gap-6 sm:gap-8">
           <div>
             <p className="font-display font-extrabold text-lg text-white tabular-nums">{follows.length}</p>
-            <p className="text-[11px] text-zinc-500">Following</p>
+            <p className="text-[11px] text-zinc-400">Following</p>
           </div>
           <div>
             <p className="font-display font-extrabold text-lg text-white tabular-nums">{favorites.length}</p>
-            <p className="text-[11px] text-zinc-500">Saved</p>
+            <p className="text-[11px] text-zinc-400">Saved</p>
+          </div>
+          <div>
+            <p className="font-display font-extrabold text-lg text-white tabular-nums">{likes.length}</p>
+            <p className="text-[11px] text-zinc-400">Liked</p>
           </div>
           <div>
             <p className="font-display font-extrabold text-lg text-white tabular-nums">{history.length}</p>
-            <p className="text-[11px] text-zinc-500">Watched</p>
+            <p className="text-[11px] text-zinc-400">Watched</p>
           </div>
         </div>
 
@@ -158,7 +162,7 @@ export function ProfileView({
           <button
             type="button"
             onClick={() => setAuthDialogOpen(true, 'signin')}
-            className="mt-5 px-7 py-2.5 rounded-full bg-[#FE2C55] hover:bg-[#FF3F66] text-xs font-extrabold text-white cursor-pointer"
+            className="mt-5 min-h-[42px] px-7 py-2.5 rounded-full bg-[#FE2C55] hover:bg-[#FF3F66] text-xs font-extrabold text-white cursor-pointer"
           >
             Sign In
           </button>
@@ -316,11 +320,12 @@ export function ProfileView({
         (favorites.length === 0 ? (
           <EmptyState text="No saved dramas yet" onAction={() => onNavigate('discover')} />
         ) : (
-          <div className="grid grid-cols-3 sm:grid-cols-4 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
             {favorites.map((e) => (
               <VideoCard
                 key={e.videoId}
                 video={e.video}
+                variant={e.video.orientation === 'vertical' ? 'poster' : 'landscape'}
                 onPlay={(v) => onPlay(v, favorites.map((f) => f.video))}
                 onOpenDetails={onOpenDetails}
               />
@@ -332,11 +337,12 @@ export function ProfileView({
         (history.length === 0 ? (
           <EmptyState text="No watch history yet" onAction={() => onNavigate('home')} />
         ) : (
-          <div className="grid grid-cols-3 sm:grid-cols-4 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
             {history.map((e) => (
               <VideoCard
                 key={e.videoId}
                 video={e.video}
+                variant={e.video.orientation === 'vertical' ? 'poster' : 'landscape'}
                 onPlay={(v) => onPlay(v, history.map((h) => h.video))}
                 onOpenDetails={onOpenDetails}
                 progressPercent={
@@ -351,11 +357,12 @@ export function ProfileView({
         (likes.length === 0 ? (
           <EmptyState text="No liked dramas yet" onAction={() => onNavigate('home')} />
         ) : (
-          <div className="grid grid-cols-3 sm:grid-cols-4 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
             {likes.map((e) => (
               <VideoCard
                 key={e.videoId}
                 video={e.video}
+                variant={e.video.orientation === 'vertical' ? 'poster' : 'landscape'}
                 onPlay={(v) => onPlay(v, likes.map((l) => l.video))}
                 onOpenDetails={onOpenDetails}
               />
@@ -371,13 +378,21 @@ export function ProfileView({
             {follows.map((f) => (
               <li
                 key={f.creatorKey}
-                className="flex items-center justify-between gap-3 p-3 rounded-2xl bg-[#141419]"
+                className="flex items-center justify-between gap-3 p-3 rounded-2xl bg-[#141419] border border-white/[0.06]"
               >
-                <span className="text-sm font-bold text-white truncate">{f.creatorName}</span>
+                <div className="flex items-center gap-3 min-w-0">
+                  <span
+                    aria-hidden="true"
+                    className="w-10 h-10 rounded-full brand-gradient text-white text-sm font-display font-extrabold flex items-center justify-center shrink-0"
+                  >
+                    {(f.creatorName || 'C').charAt(0).toUpperCase()}
+                  </span>
+                  <span className="text-sm font-bold text-white truncate">{f.creatorName}</span>
+                </div>
                 <button
                   type="button"
                   onClick={() => void toggleFollowCreator(f.creatorName, f.sampleVideo)}
-                  className="px-3.5 py-1.5 rounded-full bg-[#1D1D24] text-xs font-semibold text-zinc-200 cursor-pointer"
+                  className="min-h-[36px] px-4 py-1.5 rounded-full bg-[#1D1D24] hover:bg-[#262630] text-xs font-semibold text-zinc-200 cursor-pointer shrink-0"
                 >
                   Following
                 </button>

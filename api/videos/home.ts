@@ -17,13 +17,15 @@ function attachEpisodeCounts(videos: VideoItem[]): VideoItem[] {
   for (const v of videos) {
     if (v.seriesKey) seriesCounts.set(v.seriesKey, (seriesCounts.get(v.seriesKey) || 0) + 1);
     if (v.channelTitle) {
-      const ck = v.channelTitle.toLowerCase();
+      const ck = `${v.provider}:${v.channelTitle.toLowerCase()}`;
       creatorCounts.set(ck, (creatorCounts.get(ck) || 0) + 1);
     }
   }
   return videos.map((v) => {
     const bySeries = v.seriesKey ? seriesCounts.get(v.seriesKey) || 0 : 0;
-    const byCreator = v.channelTitle ? creatorCounts.get(v.channelTitle.toLowerCase()) || 0 : 0;
+    const byCreator = v.channelTitle
+      ? creatorCounts.get(`${v.provider}:${v.channelTitle.toLowerCase()}`) || 0
+      : 0;
     const epCount =
       bySeries >= 2
         ? bySeries
@@ -205,7 +207,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }));
 
   const pickHero = (arr: VideoItem[] = [], idx = 0) =>
-    arr.filter((v) => v.orientation !== 'vertical')[idx] || arr[idx];
+    arr.filter((v) => v.aiVerified && v.orientation !== 'vertical')[idx] ||
+    arr.filter((v) => v.orientation !== 'vertical')[idx] ||
+    arr[idx];
 
   const autoHeroPool: VideoItem[] = [];
   const h1 = pickHero(billionaireSec?.videos, 0);

@@ -124,10 +124,10 @@ export function AuthForm({
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="space-y-3" noValidate>
+      <form onSubmit={handleSubmit} className="space-y-3.5" noValidate>
         {mode === 'signup' && (
           <div className="field-group">
-            <label htmlFor={`${baseId}-name`} className="visually-hidden">
+            <label htmlFor={`${baseId}-name`} className="block text-xs font-semibold text-zinc-300 mb-1.5">
               Name
             </label>
             <input
@@ -136,7 +136,7 @@ export function AuthForm({
               required
               value={displayName}
               onChange={(e) => setDisplayName(e.target.value)}
-              placeholder="Name"
+              placeholder="Your name"
               autoComplete="name"
               className="w-full h-11 px-4 rounded-xl bg-[#1D1D24] border border-white/10 text-sm text-white placeholder:text-zinc-500"
             />
@@ -145,7 +145,7 @@ export function AuthForm({
         )}
 
         <div className="field-group">
-          <label htmlFor={`${baseId}-email`} className="visually-hidden">
+          <label htmlFor={`${baseId}-email`} className="block text-xs font-semibold text-zinc-300 mb-1.5">
             Email
           </label>
           <input
@@ -154,7 +154,7 @@ export function AuthForm({
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            placeholder="Email"
+            placeholder="you@example.com"
             autoComplete="email"
             className="w-full h-11 px-4 rounded-xl bg-[#1D1D24] border border-white/10 text-sm text-white placeholder:text-zinc-500"
           />
@@ -163,7 +163,7 @@ export function AuthForm({
 
         {mode !== 'forgot' && (
           <div className="field-group">
-            <label htmlFor={`${baseId}-password`} className="visually-hidden">
+            <label htmlFor={`${baseId}-password`} className="block text-xs font-semibold text-zinc-300 mb-1.5">
               Password
             </label>
             <div className="relative">
@@ -174,7 +174,7 @@ export function AuthForm({
                 minLength={6}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="Password"
+                placeholder="At least 6 characters"
                 autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
                 className="w-full h-11 pl-4 pr-11 rounded-xl bg-[#1D1D24] border border-white/10 text-sm text-white placeholder:text-zinc-500"
               />
@@ -182,7 +182,7 @@ export function AuthForm({
                 type="button"
                 onClick={() => setShowPass((v) => !v)}
                 aria-label={showPass ? 'Hide password' : 'Show password'}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 text-zinc-400 hover:text-white cursor-pointer"
+                className="absolute right-1.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full flex items-center justify-center text-zinc-300 hover:text-white cursor-pointer"
               >
                 {showPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
@@ -193,20 +193,30 @@ export function AuthForm({
 
         {mode === 'signup' && (
           <div className="field-group">
-            <label htmlFor={`${baseId}-confirm`} className="visually-hidden">
+            <label htmlFor={`${baseId}-confirm`} className="block text-xs font-semibold text-zinc-300 mb-1.5">
               Confirm password
             </label>
-            <input
-              id={`${baseId}-confirm`}
-              type={showPass ? 'text' : 'password'}
-              required
-              minLength={6}
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              placeholder="Confirm password"
-              autoComplete="new-password"
-              className="w-full h-11 px-4 rounded-xl bg-[#1D1D24] border border-white/10 text-sm text-white placeholder:text-zinc-500"
-            />
+            <div className="relative">
+              <input
+                id={`${baseId}-confirm`}
+                type={showPass ? 'text' : 'password'}
+                required
+                minLength={6}
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                placeholder="Re-enter password"
+                autoComplete="new-password"
+                className="w-full h-11 pl-4 pr-11 rounded-xl bg-[#1D1D24] border border-white/10 text-sm text-white placeholder:text-zinc-500"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPass((v) => !v)}
+                aria-label={showPass ? 'Hide confirm password' : 'Show confirm password'}
+                className="absolute right-1.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full flex items-center justify-center text-zinc-300 hover:text-white cursor-pointer"
+              >
+                {showPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
+            </div>
             <span className="form-error-msg">Confirm your password.</span>
           </div>
         )}
@@ -221,13 +231,13 @@ export function AuthForm({
         </button>
       </form>
 
-      <div className="flex flex-wrap items-center justify-center gap-4 text-xs text-zinc-400">
+      <div className="flex flex-wrap items-center justify-center gap-4 text-xs text-zinc-300">
         {mode === 'signin' ? (
           <>
             <button
               type="button"
               onClick={() => switchMode('forgot')}
-              className="hover:text-white cursor-pointer"
+              className="text-zinc-300 hover:text-white cursor-pointer"
             >
               Forgot password?
             </button>
@@ -255,7 +265,7 @@ export function AuthForm({
           <button
             type="button"
             onClick={onGuestContinue}
-            className="text-xs text-zinc-500 hover:text-zinc-200 cursor-pointer"
+            className="text-xs font-medium text-zinc-300 hover:text-white cursor-pointer"
           >
             Continue as guest
           </button>

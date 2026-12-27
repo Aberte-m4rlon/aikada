@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { Loader2, MessageCircle, Send, Trash2, X } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { formatRelativeDate } from '../lib/format';
+import { formatCleanTitle, formatRelativeDate } from '../lib/format';
 import type { CommentEntry, VideoItem } from '../types';
 
 interface CommentsSheetProps {
@@ -90,6 +90,8 @@ export function CommentsSheet({ video, onClose }: CommentsSheetProps) {
   return (
     <dialog
       ref={dialogRef}
+      role="dialog"
+      aria-modal="true"
       closedby="any"
       aria-labelledby={headingId}
       onClose={onClose}
@@ -111,13 +113,13 @@ export function CommentsSheet({ video, onClose }: CommentsSheetProps) {
                 <MessageCircle className="w-4 h-4 text-[#FE2C55]" aria-hidden="true" />
                 <span>{comments.length} Comments</span>
               </h2>
-              <p className="text-[11px] text-zinc-400 truncate mt-0.5">{video.title}</p>
+              <p className="text-[11px] text-zinc-400 truncate mt-0.5">{formatCleanTitle(video.title)}</p>
             </div>
             <button
               type="button"
               onClick={onClose}
               aria-label="Close comments"
-              className="w-9 h-9 rounded-full bg-white/[0.07] hover:bg-white/[0.15] text-zinc-200 flex items-center justify-center transition cursor-pointer shrink-0"
+              className="w-10 h-10 rounded-full bg-white/[0.07] hover:bg-white/[0.15] text-zinc-200 flex items-center justify-center transition cursor-pointer shrink-0"
             >
               <X className="w-4 h-4" />
             </button>

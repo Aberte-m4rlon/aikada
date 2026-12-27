@@ -29,6 +29,8 @@ export function PwaInstallDialog({
   return (
     <dialog
       ref={dialogRef}
+      role="dialog"
+      aria-modal="true"
       closedby="any"
       aria-labelledby="pwa-install-title"
       onClose={onClose}

@@ -1,5 +1,5 @@
-const SHELL_CACHE = 'aikada-shell-v3';
-const META_CACHE = 'aikada-meta-v3';
+const SHELL_CACHE = 'aikada-shell-v4';
+const META_CACHE = 'aikada-meta-v4';
 
 const APP_SHELL_URLS = [
   '/',

@@ -14,9 +14,12 @@ export function isPeerTubeConfigured(): boolean {
 
 const UUID_PATTERN = /^[0-9a-f-]{8,64}$/i;
 
+const BLOCKED_PEERTUBE_HOSTS = new Set(['aitv.hulo.site']);
+
 export function isSafePeerTubeHost(host: string): boolean {
   const normalized = host.trim().toLowerCase();
   if (!normalized || normalized.length > 120) return false;
+  if (BLOCKED_PEERTUBE_HOSTS.has(normalized)) return false;
   if (normalized.includes('..') || normalized.includes(':') || normalized.includes('/') || normalized.includes('@')) {
     return false;
   }
@@ -36,6 +39,8 @@ export function isSafePeerTubeHost(host: string): boolean {
 interface PeerTubeFileRaw {
   resolution?: { id?: number; label?: string };
   fileUrl?: string;
+  hasAudio?: boolean;
+  hasVideo?: boolean;
 }
 
 interface PeerTubeStreamingPlaylistRaw {
@@ -86,10 +91,29 @@ interface ExtractedMedia {
   hlsUrl: string | null;
   progressiveMp4: string;
   aspectRatio?: number;
+  fullDescription: string;
+}
+
+function pickPreferredVideoFile(files: PeerTubeFileRaw[] | undefined, requireMuxed = false): string {
+  if (!Array.isArray(files)) return '';
+  const validVideoFiles = files.filter(
+    (f) =>
+      f.resolution &&
+      Number(f.resolution.id) > 0 &&
+      (!requireMuxed || (f.hasAudio !== false && f.hasVideo !== false)) &&
+      typeof f.fileUrl === 'string' &&
+      f.fileUrl.startsWith('https://')
+  );
+  const preferred =
+    validVideoFiles.find((f) => Number(f.resolution?.id) === 720) ||
+    validVideoFiles.find((f) => Number(f.resolution?.id) === 480) ||
+    validVideoFiles.find((f) => Number(f.resolution?.id) === 1080) ||
+    validVideoFiles[0];
+  return preferred?.fileUrl || '';
 }
 
 function extractInstanceMedia(detail: PeerTubeItemRaw | null): ExtractedMedia {
-  if (!detail) return { hlsUrl: null, progressiveMp4: '' };
+  if (!detail) return { hlsUrl: null, progressiveMp4: '', fullDescription: '' };
 
   let hlsUrl: string | null = null;
   if (Array.isArray(detail.streamingPlaylists)) {
@@ -102,27 +126,22 @@ function extractInstanceMedia(detail: PeerTubeItemRaw | null): ExtractedMedia {
   }
 
   // Only pick muxed video files (resolution.id > 0); resolution.id === 0 is audio-only.
-  let progressiveMp4 = '';
-  if (Array.isArray(detail.files)) {
-    const validVideoFiles = detail.files.filter(
-      (f) =>
-        f.resolution &&
-        Number(f.resolution.id) > 0 &&
-        typeof f.fileUrl === 'string' &&
-        f.fileUrl.startsWith('https://')
-    );
-    const preferred =
-      validVideoFiles.find((f) => Number(f.resolution?.id) === 720) ||
-      validVideoFiles.find((f) => Number(f.resolution?.id) === 1080) ||
-      validVideoFiles.find((f) => Number(f.resolution?.id) === 480) ||
-      validVideoFiles[0];
-    progressiveMp4 = preferred?.fileUrl || '';
+  let progressiveMp4 = pickPreferredVideoFile(detail.files, false);
+  if (!progressiveMp4 && Array.isArray(detail.streamingPlaylists)) {
+    for (const pl of detail.streamingPlaylists) {
+      const candidateMp4 = pickPreferredVideoFile(pl.files, true);
+      if (candidateMp4) {
+        progressiveMp4 = candidateMp4;
+        break;
+      }
+    }
   }
 
   return {
     hlsUrl,
     progressiveMp4,
     aspectRatio: typeof detail.aspectRatio === 'number' ? detail.aspectRatio : undefined,
+    fullDescription: detail.description ? stripHtml(detail.description) : '',
   };
 }
 
@@ -338,6 +357,10 @@ export async function searchPeerTubeCandidates(options: {
             ...cand,
             hlsUrl: media.hlsUrl,
             videoUrl: media.progressiveMp4 || cand.videoUrl,
+            description:
+              media.fullDescription.length > cand.description.length
+                ? media.fullDescription
+                : cand.description,
             orientation,
             isShort: orientation === 'vertical' || cand.durationSeconds <= 180,
           };
