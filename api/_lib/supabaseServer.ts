@@ -14,7 +14,7 @@ export const FALLBACK_CATEGORIES: CategoryConfig[] = [
   {
     slug: 'trending-dramas',
     name: 'Trending',
-    search_query: '"AI short drama" OR "billionaire AI drama" OR "CEO AI short drama"',
+    search_query: 'AI short drama',
     icon: 'flame',
     description: 'Trending global AI short dramas.',
     is_active: true,
@@ -24,9 +24,9 @@ export const FALLBACK_CATEGORIES: CategoryConfig[] = [
   {
     slug: 'billionaire',
     name: 'Billionaire',
-    search_query: '"billionaire AI drama" OR "CEO romance AI drama" OR "contract marriage AI drama"',
+    search_query: 'billionaire short drama',
     icon: 'sparkles',
-    description: 'Billionaire CEO and contract marriage AI dramas.',
+    description: 'Billionaire CEO and contract marriage dramas.',
     is_active: true,
     is_shorts: false,
     sort_order: 2,
@@ -34,9 +34,9 @@ export const FALLBACK_CATEGORIES: CategoryConfig[] = [
   {
     slug: 'revenge',
     name: 'Revenge',
-    search_query: 'AI revenge story OR betrayed wife AI drama OR AI comeback drama OR AI karma drama',
+    search_query: 'revenge short drama',
     icon: 'swords',
-    description: 'Betrayal, karma, and comeback AI dramas.',
+    description: 'Betrayal, karma, and comeback dramas.',
     is_active: true,
     is_shorts: false,
     sort_order: 3,
@@ -44,9 +44,9 @@ export const FALLBACK_CATEGORIES: CategoryConfig[] = [
   {
     slug: 'romance',
     name: 'Romance',
-    search_query: '"AI romance short drama" OR "AI love drama series" OR "secret CEO love story AI"',
+    search_query: 'contract marriage short drama',
     icon: 'heart',
-    description: 'Emotional AI love dramas and mini series.',
+    description: 'Emotional love dramas and mini series.',
     is_active: true,
     is_shorts: false,
     sort_order: 4,
@@ -54,9 +54,9 @@ export const FALLBACK_CATEGORIES: CategoryConfig[] = [
   {
     slug: 'fantasy',
     name: 'Fantasy',
-    search_query: '"werewolf AI short drama" OR "alpha romance AI drama" OR "fantasy AI short drama"',
+    search_query: 'werewolf alpha short drama',
     icon: 'flame',
-    description: 'Werewolf, alpha, and fantasy AI short dramas.',
+    description: 'Werewolf, alpha, and fantasy short dramas.',
     is_active: true,
     is_shorts: false,
     sort_order: 5,
@@ -64,9 +64,9 @@ export const FALLBACK_CATEGORIES: CategoryConfig[] = [
   {
     slug: 'mafia',
     name: 'Mafia',
-    search_query: '"mafia AI short drama" OR "mafia romance AI drama" OR "mafia boss AI short film"',
+    search_query: 'mafia boss short drama',
     icon: 'swords',
-    description: 'Mafia romance and dangerous love AI dramas.',
+    description: 'Mafia romance and dangerous love dramas.',
     is_active: true,
     is_shorts: false,
     sort_order: 6,
@@ -74,9 +74,9 @@ export const FALLBACK_CATEGORIES: CategoryConfig[] = [
   {
     slug: 'mystery',
     name: 'Thriller',
-    search_query: '"AI thriller short film" OR "AI crime thriller movie" OR "AI mystery short drama"',
+    search_query: 'thriller short drama',
     icon: 'search',
-    description: 'Crime thrillers, mysteries, and suspenseful AI films.',
+    description: 'Crime thrillers, mysteries, and suspenseful short films.',
     is_active: true,
     is_shorts: false,
     sort_order: 7,
@@ -84,7 +84,7 @@ export const FALLBACK_CATEGORIES: CategoryConfig[] = [
   {
     slug: 'horror',
     name: 'Horror',
-    search_query: '"AI horror short film" OR "AI horror short drama" OR "scary AI short film"',
+    search_query: 'AI horror short film',
     icon: 'ghost',
     description: 'Supernatural and horror AI short films.',
     is_active: true,
@@ -94,9 +94,9 @@ export const FALLBACK_CATEGORIES: CategoryConfig[] = [
   {
     slug: 'ai-mini-movies',
     name: 'Movies',
-    search_query: '"AI drama full movie" OR "billionaire AI drama full movie" OR "AI romance full movie"',
+    search_query: 'AI short film',
     icon: 'film',
-    description: 'Full-length AI drama movies.',
+    description: 'AI short films and full-length dramas.',
     is_active: true,
     is_shorts: false,
     sort_order: 9,
@@ -104,9 +104,9 @@ export const FALLBACK_CATEGORIES: CategoryConfig[] = [
   {
     slug: 'shorts',
     name: 'Shorts',
-    search_query: '"AI short drama" shorts OR "billionaire AI drama" shorts OR "CEO AI drama" shorts',
+    search_query: 'short drama',
     icon: 'zap',
-    description: 'Vertical 9:16 AI short dramas.',
+    description: 'Vertical 9:16 short dramas.',
     is_active: true,
     is_shorts: true,
     sort_order: 10,
@@ -275,7 +275,7 @@ export async function writeSupabaseCache(
 
 export async function readRecentCachedVideos(limit = 40): Promise<VideoItem[]> {
   const rows = await supabaseRest<Array<{ payload: VideoItem[] }>>(
-    '/rest/v1/youtube_cache?cache_key=like.v3:*&order=fetched_at.desc&select=payload&limit=12'
+    '/rest/v1/youtube_cache?cache_key=like.v4:*&order=fetched_at.desc&select=payload&limit=12'
   );
   if (!rows) return [];
   const seen = new Set<string>();

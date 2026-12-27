@@ -1,4 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
+import { fetchDailymotionCandidateById } from '../_lib/providers/dailymotion.js';
+import { fetchPeerTubeCandidateById } from '../_lib/providers/peertube.js';
 import { fetchPixabayCandidateById } from '../_lib/providers/pixabay.js';
 import { fetchYouTubeCandidateById } from '../_lib/providers/youtube.js';
 import {
@@ -29,7 +31,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const matchedCategory = categories.find((c) => c.slug === categorySlug);
   const ctx = {
     categorySlug: matchedCategory?.slug || categorySlug,
-    categoryName: matchedCategory?.name || 'AI Drama',
+    categoryName: matchedCategory?.name || 'Short Drama',
   };
 
   const recentPool = await readRecentCachedVideos(60);
@@ -37,10 +39,41 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   let video: VideoItem | null = verifyMode ? null : recentPool.find((v) => v.id === rawId) || null;
   let verification: VideoDetailResponse['verification'];
 
-  // Live lookup for YouTube IDs if not in recent cache (or to verify current embeddability/relevance)
-  const isYt = providerParam === 'youtube' || (!rawId.includes(':') && /^[a-zA-Z0-9_-]{11}$/.test(rawId));
-  if (isYt && /^[a-zA-Z0-9_-]{11}$/.test(rawId)) {
-    const candidate = await fetchYouTubeCandidateById(rawId);
+  // 1. Live lookup for Dailymotion IDs
+  const isDailymotion =
+    providerParam === 'dailymotion' || rawId.toLowerCase().startsWith('dailymotion:');
+  if (isDailymotion && (!video || verifyMode)) {
+    const dmId = rawId.replace(/^dailymotion:/i, '').trim();
+    if (/^[a-z0-9]{5,12}$/i.test(dmId)) {
+      const candidate = await fetchDailymotionCandidateById(dmId);
+      if (candidate) {
+        const verdict = evaluateVideoRelevance(candidate, ctx);
+        verification = {
+          accepted: verdict.accepted,
+          score: verdict.score,
+          aiVerified: verdict.aiVerified,
+          aiLabel: verdict.aiLabel,
+          reason: verdict.reason,
+          embeddable: candidate.embeddable,
+          ageRestricted: candidate.ageRestricted,
+          privacyStatus: candidate.privacyStatus,
+        };
+        video = candidateToVideoItem(candidate, ctx, {
+          ...verdict,
+          accepted: verifyMode ? verdict.accepted : true,
+        });
+      }
+    }
+  }
+
+  // 2. Live lookup / HLS media enrichment for PeerTube IDs
+  const isPeerTube =
+    providerParam === 'peertube' || rawId.toLowerCase().startsWith('peertube:');
+  const needsPeerTubeMedia = Boolean(
+    isPeerTube && video && !video.hlsUrl && !video.videoUrl
+  );
+  if (isPeerTube && (!video || verifyMode || needsPeerTubeMedia)) {
+    const candidate = await fetchPeerTubeCandidateById(rawId);
     if (candidate) {
       const verdict = evaluateVideoRelevance(candidate, ctx);
       verification = {
@@ -53,7 +86,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         ageRestricted: candidate.ageRestricted,
         privacyStatus: candidate.privacyStatus,
       };
-      // For direct watch lookup, return full metadata while keeping accurate aiVerified/aiLabel flag
       video = candidateToVideoItem(candidate, ctx, {
         ...verdict,
         accepted: verifyMode ? verdict.accepted : true,
@@ -61,7 +93,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
   }
 
-  // Live lookup for Pixabay IDs if not in recent cache (or in verify mode)
+  // 3. Live lookup for Pixabay IDs
   const isPixabay = providerParam === 'pixabay' || rawId.toLowerCase().startsWith('pixabay:');
   if (isPixabay && (!video || verifyMode)) {
     const pixId = rawId.replace(/^pixabay:/i, '').trim();
@@ -87,6 +119,30 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
   }
 
+  // 4. Legacy YouTube lookup only when explicitly requested for older saved history items
+  const isLegacyYt =
+    providerParam === 'youtube' && !rawId.includes(':') && /^[a-zA-Z0-9_-]{11}$/.test(rawId);
+  if (isLegacyYt && (!video || verifyMode)) {
+    const candidate = await fetchYouTubeCandidateById(rawId);
+    if (candidate) {
+      const verdict = evaluateVideoRelevance(candidate, ctx);
+      verification = {
+        accepted: verdict.accepted,
+        score: verdict.score,
+        aiVerified: verdict.aiVerified,
+        aiLabel: verdict.aiLabel,
+        reason: verdict.reason,
+        embeddable: candidate.embeddable,
+        ageRestricted: candidate.ageRestricted,
+        privacyStatus: candidate.privacyStatus,
+      };
+      video = candidateToVideoItem(candidate, ctx, {
+        ...verdict,
+        accepted: verifyMode ? verdict.accepted : true,
+      });
+    }
+  }
+
   if (!video) {
     return res.status(404).json({
       video: null,
@@ -99,7 +155,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     });
   }
 
-  // Fallback verification summary for cached non-YouTube or offline detail lookups
   if (!verification) {
     verification = {
       accepted: true,
@@ -113,7 +168,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     };
   }
 
-  // Build ordered Episode Navigation list from same seriesKey or same creator channel
+  // Ordered Episode Navigation list from same seriesKey or same creator channel
   const episodesPool = recentPool.filter((v) => {
     if (v.id === video!.id) return false;
     if (video!.seriesKey && v.seriesKey && v.seriesKey === video!.seriesKey) return true;
@@ -138,7 +193,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     })
     .slice(0, 12);
 
-  // Build related verified AI dramas excluding current video & duplicate episodes
   const episodeIds = new Set(episodes.map((e) => e.id));
   const sameCategory = recentPool.filter(
     (v) => v.id !== video!.id && !episodeIds.has(v.id) && v.categorySlug === video!.categorySlug

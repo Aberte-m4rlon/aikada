@@ -59,6 +59,7 @@ export function HomeFeedView({
   const [heartBurstId, setHeartBurstId] = useState<string | null>(null);
   const [cleanMode, setCleanMode] = useState(false);
   const [erroredIds, setErroredIds] = useState<Record<string, boolean>>({});
+  const [enrichedVideos, setEnrichedVideos] = useState<Record<string, VideoItem>>({});
   const lastTapRef = useRef<number>(0);
   const autoSkipCountRef = useRef<number>(0);
   const autoSkipTimerRef = useRef<number | null>(null);
@@ -97,6 +98,12 @@ export function HomeFeedView({
     setActiveEpisodes([activeVideo]);
     getVideoDetail(activeVideo.id, activeVideo.categorySlug, activeVideo.provider, controller.signal)
       .then((res) => {
+        if (res.video && (res.video.hlsUrl || res.video.videoUrl)) {
+          setEnrichedVideos((prev) => ({
+            ...prev,
+            [activeVideo.id]: res.video!,
+          }));
+        }
         if (res.episodes && res.episodes.length > 0) {
           setActiveEpisodes([
             res.video || activeVideo,
@@ -328,12 +335,12 @@ export function HomeFeedView({
                 />
 
                 <div
-                  onClick={() => handleDoubleTapLike(video)}
+                  onClick={video.provider === 'dailymotion' ? undefined : () => handleDoubleTapLike(video)}
                   className="relative w-full h-full sm:w-auto sm:h-[calc(100%-20px)] sm:aspect-[9/16] sm:rounded-2xl overflow-hidden bg-black shadow-2xl"
                 >
                   {isActive ? (
                     <VideoPlayer
-                      video={video}
+                      video={enrichedVideos[video.id] || video}
                       startSeconds={startAt}
                       autoplay
                       muted={muted}
@@ -382,13 +389,19 @@ export function HomeFeedView({
 
                   {showOverlays && (
                     <>
-                      <div
-                        aria-hidden="true"
-                        className="pointer-events-none absolute inset-x-0 bottom-0 h-[40%] bg-gradient-to-t from-black/90 via-black/35 to-transparent z-10"
-                      />
+                      {video.provider !== 'dailymotion' && (
+                        <div
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-x-0 bottom-0 h-[40%] bg-gradient-to-t from-black/90 via-black/35 to-transparent z-10"
+                        />
+                      )}
 
                       {/* Minimal Right Rail: Compact Icons + Hide UI */}
-                      <div className="absolute right-2.5 bottom-16 z-20 flex flex-col items-center gap-4">
+                      <div
+                        className={`absolute right-2.5 z-20 flex flex-col items-center gap-4 ${
+                          video.provider === 'dailymotion' ? 'bottom-28' : 'bottom-16'
+                        }`}
+                      >
                         <button
                           type="button"
                           onClick={(e) => {
@@ -480,7 +493,11 @@ export function HomeFeedView({
                       </div>
 
                       {/* Minimal Bottom Overlay: Clean Title + Single Episodes Pill */}
-                      <div className="absolute left-3.5 right-14 bottom-5 z-20 space-y-2.5">
+                      <div
+                        className={`absolute left-3.5 right-14 z-20 space-y-2.5 ${
+                          video.provider === 'dailymotion' ? 'bottom-16' : 'bottom-5'
+                        }`}
+                      >
                         <button
                           type="button"
                           onClick={(e) => {

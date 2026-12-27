@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Maximize2 } from 'lucide-react';
 import type { YTPlayerInstance } from '../hooks/useYouTubeIframeApi';
 import type { VideoItem } from '../types';
+import { DailymotionPlayer, type UnifiedPlayerControl } from './DailymotionPlayer';
 import { YouTubePlayer, type PlaybackStateSnapshot } from './YouTubePlayer';
 
 interface VideoPlayerProps {
@@ -19,6 +20,7 @@ interface VideoPlayerProps {
   onErrorState?: (hasError: boolean) => void;
   playerRefOut?: (player: YTPlayerInstance | null) => void;
   htmlVideoRefOut?: (el: HTMLVideoElement | null) => void;
+  playerControlOut?: (ctrl: UnifiedPlayerControl | null) => void;
 }
 
 export function VideoPlayer({
@@ -36,31 +38,163 @@ export function VideoPlayer({
   onErrorState,
   playerRefOut,
   htmlVideoRefOut,
+  playerControlOut,
 }: VideoPlayerProps) {
-  const provider = video.provider || 'youtube';
+  const provider = video.provider || 'dailymotion';
   const htmlVideoRef = useRef<HTMLVideoElement>(null);
   const [pct, setPct] = useState(0);
+  const [mediaFailed, setMediaFailed] = useState(false);
+
+  const isPeerTube = provider === 'peertube';
+  const hasNativeMedia = Boolean(video.hlsUrl || video.videoUrl);
+  const usePeerTubeIframe = isPeerTube && (!hasNativeMedia || mediaFailed);
+  const isNativeVideo =
+    provider === 'pixabay' || provider === 'pexels' || (isPeerTube && !usePeerTubeIframe);
 
   useEffect(() => {
-    htmlVideoRefOut?.(provider === 'youtube' ? null : htmlVideoRef.current);
-    return () => htmlVideoRefOut?.(null);
-  }, [htmlVideoRefOut, provider, video.id]);
+    setMediaFailed(false);
+    setPct(0);
+  }, [video.id, video.hlsUrl, video.videoUrl]);
 
+  // Attach HLS (via hls.js or native Safari HLS) or progressive MP4 for PeerTube/Pixabay/Pexels
   useEffect(() => {
+    if (!isNativeVideo) {
+      htmlVideoRefOut?.(null);
+      return;
+    }
     const el = htmlVideoRef.current;
-    if (!el || provider === 'youtube') return;
-    if (startSeconds > 3) {
-      const seekOnMeta = () => {
+    if (!el) return;
+
+    htmlVideoRefOut?.(el);
+    const control: UnifiedPlayerControl = {
+      play: () => {
+        void el.play().catch(() => {});
+      },
+      pause: () => el.pause(),
+      seek: (sec: number) => {
+        try {
+          el.currentTime = Math.max(0, sec);
+        } catch {
+          // ignore
+        }
+      },
+      setMute: (m: boolean) => {
+        el.muted = m;
+      },
+    };
+    playerControlOut?.(control);
+
+    let destroyed = false;
+    let hlsInstance: { destroy: () => void } | null = null;
+
+    const applyStartSeek = () => {
+      if (startSeconds > 3) {
         try {
           el.currentTime = startSeconds;
         } catch {
           // ignore
         }
-      };
-      el.addEventListener('loadedmetadata', seekOnMeta, { once: true });
-      return () => el.removeEventListener('loadedmetadata', seekOnMeta);
+      }
+    };
+
+    const hlsSrc = isPeerTube ? video.hlsUrl : null;
+    const directSrc = video.videoUrl || video.playerUrl || '';
+
+    const loadMedia = async () => {
+      if (hlsSrc) {
+        if (el.canPlayType('application/vnd.apple.mpegurl')) {
+          el.src = hlsSrc;
+          el.addEventListener('loadedmetadata', applyStartSeek, { once: true });
+          if (autoplay) void el.play().catch(() => {});
+          return;
+        }
+        try {
+          const { default: Hls } = await import('hls.js');
+          if (destroyed) return;
+          if (Hls.isSupported()) {
+            const hls = new Hls({
+              enableWorker: true,
+              lowLatencyMode: false,
+            });
+            hlsInstance = hls;
+            hls.on(Hls.Events.ERROR, (_evt, data) => {
+              if (data.fatal && !destroyed) {
+                setMediaFailed(true);
+              }
+            });
+            hls.loadSource(hlsSrc);
+            hls.attachMedia(el);
+            hls.on(Hls.Events.MANIFEST_PARSED, () => {
+              applyStartSeek();
+              if (autoplay) void el.play().catch(() => {});
+            });
+            return;
+          }
+        } catch {
+          // fall through to progressive MP4 or iframe fallback
+        }
+      }
+
+      if (directSrc) {
+        el.src = directSrc;
+        el.addEventListener('loadedmetadata', applyStartSeek, { once: true });
+        if (autoplay) void el.play().catch(() => {});
+      } else if (isPeerTube) {
+        setMediaFailed(true);
+      }
+    };
+
+    void loadMedia();
+
+    return () => {
+      destroyed = true;
+      htmlVideoRefOut?.(null);
+      playerControlOut?.(null);
+      el.removeEventListener('loadedmetadata', applyStartSeek);
+      if (hlsInstance) {
+        try {
+          hlsInstance.destroy();
+        } catch {
+          // ignore
+        }
+      }
+    };
+  }, [
+    autoplay,
+    htmlVideoRefOut,
+    isNativeVideo,
+    isPeerTube,
+    playerControlOut,
+    startSeconds,
+    video.hlsUrl,
+    video.id,
+    video.playerUrl,
+    video.videoUrl,
+  ]);
+
+  // Keep muted state in sync for native <video>
+  useEffect(() => {
+    if (isNativeVideo && htmlVideoRef.current) {
+      htmlVideoRef.current.muted = muted;
     }
-  }, [provider, startSeconds, video.id]);
+  }, [isNativeVideo, muted]);
+
+  if (provider === 'dailymotion') {
+    return (
+      <DailymotionPlayer
+        video={video}
+        startSeconds={startSeconds}
+        autoplay={autoplay}
+        muted={muted}
+        vertical={vertical}
+        onProgress={onProgress}
+        onEnded={onEnded}
+        onPlaybackState={onPlaybackState}
+        onErrorState={onErrorState}
+        playerControlOut={playerControlOut}
+      />
+    );
+  }
 
   if (provider === 'youtube') {
     return (
@@ -82,7 +216,29 @@ export function VideoPlayer({
     );
   }
 
-  const mediaSrc = video.videoUrl || video.playerUrl || '';
+  if (usePeerTubeIframe) {
+    const rawEmbed = video.embedUrl || video.playerUrl || '';
+    const sep = rawEmbed.includes('?') ? '&' : '?';
+    const startPart = startSeconds > 3 ? `&start=${Math.floor(startSeconds)}` : '';
+    const ptEmbed = `${rawEmbed}${sep}autoplay=${autoplay ? 1 : 0}&muted=${muted ? 1 : 0}&title=0&warningTitle=0&peertubeLink=0&controlBar=${vertical ? 0 : 1}&p2p=0${startPart}`;
+
+    return (
+      <div
+        className={`relative w-full overflow-hidden bg-black ${
+          vertical ? 'h-full' : 'aspect-video rounded-2xl'
+        }`}
+      >
+        <iframe
+          src={ptEmbed}
+          title={video.title}
+          allow="autoplay; fullscreen; picture-in-picture"
+          allowFullScreen
+          sandbox="allow-same-origin allow-scripts allow-popups allow-forms"
+          className="w-full h-full border-0"
+        />
+      </div>
+    );
+  }
 
   const requestFs = () => {
     const el = htmlVideoRef.current;
@@ -114,7 +270,6 @@ export function VideoPlayer({
     >
       <video
         ref={htmlVideoRef}
-        src={mediaSrc}
         poster={video.thumbnailHigh || video.thumbnail}
         controls={!vertical}
         playsInline
@@ -138,6 +293,10 @@ export function VideoPlayer({
           }
         }}
         onEnded={() => onEnded?.()}
+        onError={() => {
+          if (isPeerTube) setMediaFailed(true);
+          else onErrorState?.(true);
+        }}
         className="w-full h-full object-contain bg-black"
       />
       {!vertical && (

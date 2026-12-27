@@ -3,7 +3,7 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "description": "AIKADA — AI Stories. Endless Entertainment. Automatic AI video discovery and streaming PWA powered by YouTube Data API v3 and Supabase.",
+  "description": "AIKADA — AI Stories. Endless Entertainment. Multi-provider short-drama and AI short film streaming PWA powered by Dailymotion, PeerTube, Pixabay, and Supabase.",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.49.1",
+    "hls.js": "^1.7.5",
     "lucide-react": "^0.475.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"

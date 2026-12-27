@@ -1,5 +1,5 @@
 import type { RawProviderCandidate, VideoOrientation } from '../types.js';
-import type { ProviderFetchResult } from './youtube.js';
+import type { ProviderFetchResult } from './common.js';
 
 export function isPexelsConfigured(): boolean {
   return Boolean(process.env.PEXELS_API_KEY && process.env.PEXELS_API_KEY.trim().length > 0);

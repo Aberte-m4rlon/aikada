@@ -199,9 +199,10 @@ export function DiscoverView({
             className="h-9 px-3 rounded-xl bg-[#1D1D24] border border-white/10 text-xs font-semibold text-white cursor-pointer"
           >
             <option value="all">All Sources</option>
-            <option value="youtube">YouTube</option>
-            <option value="pexels">Pexels</option>
+            <option value="dailymotion">Dailymotion</option>
+            <option value="peertube">PeerTube (AI Films)</option>
             <option value="pixabay">Pixabay</option>
+            <option value="pexels">Pexels</option>
           </select>
           <select
             aria-label="Format"

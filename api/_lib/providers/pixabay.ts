@@ -1,5 +1,5 @@
 import type { RawProviderCandidate, VideoOrientation } from '../types.js';
-import type { ProviderFetchResult } from './youtube.js';
+import type { ProviderFetchResult } from './common.js';
 
 export function isPixabayConfigured(): boolean {
   return Boolean(process.env.PIXABAY_API_KEY && process.env.PIXABAY_API_KEY.trim().length > 0);

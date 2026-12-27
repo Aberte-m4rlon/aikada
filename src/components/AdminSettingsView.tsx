@@ -17,11 +17,10 @@ import {
   Trash2,
   Users,
   XCircle,
-  Youtube,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { getApiHealth, getVideoDetail } from '../lib/api';
-import { extractYouTubeVideoId, formatViewCount } from '../lib/format';
+import { extractVideoLookupTarget, formatViewCount } from '../lib/format';
 import { supabase } from '../lib/supabase';
 import type {
   AppSettings,
@@ -271,16 +270,16 @@ export function AdminSettingsView({
 
   const handlePinFeaturedById = async (videoIdRaw: string, badge: string) => {
     if (!supabase || !isAdmin) return;
-    const id = extractYouTubeVideoId(videoIdRaw);
-    if (!id) {
-      pushToast('Enter a valid YouTube URL or 11-character video ID.', 'error');
+    const target = extractVideoLookupTarget(videoIdRaw);
+    if (!target) {
+      pushToast('Enter a Dailymotion URL/ID, peertube:host:uuid, or pixabay:id.', 'error');
       return;
     }
     setBusy(true);
     try {
-      const detail = await getVideoDetail(id);
+      const detail = await getVideoDetail(target.id, undefined, target.provider);
       if (!detail.video) {
-        pushToast('Video not found via YouTube Data API.', 'error');
+        pushToast('Video not found from provider.', 'error');
         return;
       }
       const { error } = await supabase.from('featured_videos').upsert(
@@ -352,17 +351,18 @@ export function AdminSettingsView({
   };
 
   const handleVerifyVideo = async (rawId?: string) => {
-    const target = (rawId ?? verifyInput).trim();
-    const id = extractYouTubeVideoId(target) || target;
+    const raw = (rawId ?? verifyInput).trim();
+    const target = extractVideoLookupTarget(raw);
+    const id = target?.id || raw;
     if (!id) {
-      pushToast('Enter a video ID or YouTube URL to verify.', 'error');
+      pushToast('Enter a Dailymotion URL/ID, peertube:host:uuid, or pixabay:id to verify.', 'error');
       return;
     }
     setVerifyInput(id);
     setVerifying(true);
     setVerifyResult(null);
     try {
-      const res = await getVideoDetail(id, undefined, undefined, undefined, true);
+      const res = await getVideoDetail(id, undefined, target?.provider, undefined, true);
       setVerifyResult({ video: res.video, verification: res.verification });
     } catch (err) {
       setVerifyResult({
@@ -420,7 +420,7 @@ export function AdminSettingsView({
       <div className="flex items-center justify-between gap-4">
         <h1 className="font-display font-extrabold text-2xl text-white">Admin</h1>
         <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/15 text-[11px] font-bold text-emerald-300">
-          <Youtube className="w-3.5 h-3.5" /> API Only
+          <Sparkles className="w-3.5 h-3.5" /> API Discovery Only
         </span>
       </div>
 
@@ -512,9 +512,10 @@ export function AdminSettingsView({
                 <Activity className="w-4 h-4 text-[#FE2C55]" /> Provider Status
               </h2>
               <div className="space-y-2 text-xs sm:text-sm">
-                <StatusRow label="YouTube Data API v3" ok={Boolean(health?.providers?.youtube ?? health?.youtubeConfigured)} okText="Active" offText="Missing Key" />
-                <StatusRow label="Pexels Video API" ok={Boolean(health?.providers?.pexels)} okText="Active" offText="Key Needed" />
+                <StatusRow label="Dailymotion API" ok={Boolean(health?.providers?.dailymotion)} okText="Active" offText="Offline" />
+                <StatusRow label="PeerTube Federation" ok={Boolean(health?.providers?.peertube)} okText="Active" offText="Offline" />
                 <StatusRow label="Pixabay Video API" ok={Boolean(health?.providers?.pixabay)} okText="Active" offText="Key Needed" />
+                <StatusRow label="Pexels Video API" ok={Boolean(health?.providers?.pexels)} okText="Active" offText="Key Needed" />
                 <StatusRow label="Supabase Database" ok={Boolean(health?.supabaseConfigured)} okText="Connected" offText="Missing" />
               </div>
             </div>
@@ -524,8 +525,8 @@ export function AdminSettingsView({
               <div className="space-y-1.5 text-xs sm:text-sm text-zinc-300">
                 <p className="font-bold text-white">Strict AI Drama Policy Active</p>
                 <p>
-                  Engine: <strong className="text-[#FF8DA1]">{health?.relevanceEngine || 'strict-ai-drama-v2'}</strong>.
-                  Zero upload endpoints exist. Only official API metadata is cached in Supabase, and playback stays inside official embedded players.
+                  Engine: <strong className="text-[#FF8DA1]">{health?.relevanceEngine || 'strict-ai-drama-v3'}</strong>.
+                  Zero upload endpoints exist. Only official API metadata is cached in Supabase, using Dailymotion short dramas and native PeerTube AI film streams.
                 </p>
                 <button
                   type="button"
@@ -623,7 +624,7 @@ export function AdminSettingsView({
                   type="text"
                   value={featInput}
                   onChange={(e) => setFeatInput(e.target.value)}
-                  placeholder="Paste YouTube video URL or 11-char ID"
+                  placeholder="Paste Dailymotion URL/ID, peertube:host:uuid, or pixabay:id"
                   className="sm:col-span-6 h-10 px-3.5 rounded-xl bg-[#1D1D24] border border-white/10 text-xs sm:text-sm text-white"
                 />
                 <input
@@ -643,7 +644,7 @@ export function AdminSettingsView({
                 </button>
               </div>
               <p className="text-[11px] text-zinc-400">
-                Verifies live metadata via YouTube Data API v3 before pinning. Never uploads or copies video files.
+                Verifies live metadata via Dailymotion, PeerTube, or Pixabay APIs before pinning. Never uploads or copies video files.
               </p>
             </div>
           )}
@@ -864,14 +865,14 @@ export function AdminSettingsView({
               <ShieldCheck className="w-5 h-5 text-[#FE2C55]" /> Live AI Drama Relevance Verification
             </h2>
             <p className="text-xs text-zinc-400">
-              Audit any YouTube video URL or ID directly against the server relevance engine and YouTube embed/privacy checks.
+              Audit any Dailymotion, PeerTube, or Pixabay video URL/ID directly against the server relevance engine and embed/privacy checks.
             </p>
             <div className="flex flex-col sm:flex-row gap-2.5">
               <input
                 type="text"
                 value={verifyInput}
                 onChange={(e) => setVerifyInput(e.target.value)}
-                placeholder="Paste YouTube URL or video ID (e.g. dQw4w9WgXcQ)"
+                placeholder="Paste Dailymotion URL/ID, peertube:host:uuid, or pixabay:id"
                 className="flex-1 h-10 px-3.5 rounded-xl bg-[#1D1D24] border border-white/10 text-xs sm:text-sm text-white"
               />
               <button
@@ -1089,11 +1090,12 @@ export function AdminSettingsView({
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="rounded-3xl bg-[#141419] border border-white/[0.08] p-5 space-y-2.5 text-xs sm:text-sm">
               <h2 className="flex items-center gap-2 font-display font-bold text-base text-white">
-                <Activity className="w-4 h-4 text-[#FE2C55]" /> Three-Provider API Status
+                <Activity className="w-4 h-4 text-[#FE2C55]" /> Multi-Provider API Status
               </h2>
-              <StatusRow label="YouTube Data API v3" ok={Boolean(health?.providers?.youtube ?? health?.youtubeConfigured)} okText="Active" offText="Missing Key" />
-              <StatusRow label="Pexels Video API" ok={Boolean(health?.providers?.pexels)} okText="Active" offText="Add PEXELS_API_KEY" />
+              <StatusRow label="Dailymotion API" ok={Boolean(health?.providers?.dailymotion)} okText="Active" offText="Offline" />
+              <StatusRow label="PeerTube Federation" ok={Boolean(health?.providers?.peertube)} okText="Active" offText="Offline" />
               <StatusRow label="Pixabay Video API" ok={Boolean(health?.providers?.pixabay)} okText="Active" offText="Add PIXABAY_API_KEY" />
+              <StatusRow label="Pexels Video API" ok={Boolean(health?.providers?.pexels)} okText="Active" offText="Add PEXELS_API_KEY" />
               <StatusRow label="Supabase Connection" ok={Boolean(health?.supabaseConfigured)} okText="Connected" offText="Missing" />
             </div>
 

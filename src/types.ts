@@ -1,5 +1,5 @@
-export type VideoProvider = 'youtube' | 'pexels' | 'pixabay';
-export type VideoProviderName = 'YouTube' | 'Pexels' | 'Pixabay';
+export type VideoProvider = 'dailymotion' | 'peertube' | 'pixabay' | 'pexels' | 'youtube';
+export type VideoProviderName = 'Dailymotion' | 'PeerTube' | 'Pixabay' | 'Pexels' | 'YouTube';
 export type VideoOrientation = 'vertical' | 'horizontal' | 'square';
 
 export interface VideoAttribution {
@@ -22,6 +22,8 @@ export interface VideoItem {
   thumbnailHigh: string;
   videoUrl?: string;
   playerUrl?: string;
+  hlsUrl?: string | null;
+  embedUrl?: string | null;
   canonicalUrl?: string;
   channelId: string;
   channelTitle: string;
@@ -64,9 +66,10 @@ export interface ProviderStatusEntry {
 }
 
 export interface ProviderStatusMap {
-  youtube: ProviderStatusEntry;
-  pexels: ProviderStatusEntry;
+  dailymotion: ProviderStatusEntry;
+  peertube: ProviderStatusEntry;
   pixabay: ProviderStatusEntry;
+  pexels: ProviderStatusEntry;
 }
 
 export interface CategoryConfig {
@@ -128,7 +131,7 @@ export interface HomeFeedResponse {
   filteredOutTotal?: number;
   notice?: string;
   quotaExceeded: boolean;
-  youtubeConfigured: boolean;
+  youtubeConfigured?: boolean;
   fetchedAt: string;
 }
 
@@ -148,7 +151,7 @@ export interface DiscoveryResponse {
   errorCode?: string;
   notice?: string;
   quotaExceeded: boolean;
-  youtubeConfigured: boolean;
+  youtubeConfigured?: boolean;
 }
 
 export interface VideoVerificationInfo {
@@ -176,13 +179,14 @@ export interface VideoDetailResponse {
 export interface HealthResponse {
   ok: boolean;
   service: string;
-  youtubeConfigured: boolean;
+  youtubeConfigured?: boolean;
   supabaseConfigured: boolean;
   relevanceEngine?: string;
   providers?: {
-    youtube: boolean;
-    pexels: boolean;
+    dailymotion: boolean;
+    peertube: boolean;
     pixabay: boolean;
+    pexels: boolean;
   };
   timestamp: string;
 }

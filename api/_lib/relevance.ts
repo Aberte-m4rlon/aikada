@@ -88,6 +88,17 @@ const HARD_NEGATIVE_PATTERNS: RegExp[] = [
   /\bnews update\b/i,
   /\bbreaking news\b/i,
   /\btrailer breakdown\b/i,
+  /\bofficial trailer\b/i,
+  /\bteaser trailer\b/i,
+  /\bmovie trailer\b/i,
+  /\bfilm trailer\b/i,
+  /\bbehind the scenes\b/i,
+  /\bmaking of\b/i,
+  /\binstrumentals?\b/i,
+  /\btype beat\b/i,
+  /\bconf[eé]rence\b/i,
+  /\bcharlie chaplin\b/i,
+  /\b(?:19[0-6]\d)\b/,
   /\bai news\b/i,
   /\bcrypto\b/i,
   /\baffiliate\b/i,
@@ -117,6 +128,10 @@ const STOCK_DISQUALIFIERS: RegExp[] = [
 // Regional Tagalog/Filipino terms excluded from default global PineDrama feeds unless explicitly searched
 const TAGALOG_REGIONAL_PATTERN =
   /\b(?:pinoy|tagalog|filipino|pilipino|kwento|kuwento|aswang|multo|pulubi|bilyonaryo|tindera|magulang|itinaboy|minaliit|kabanata|asawa|nanay|tatay|pamilya|mahirap|mayaman|nainlove|katatakutan|ofw|doktora|bangketa)\b/i;
+
+// Authentic PineDrama vertical short-drama signal (used on Dailymotion without falsely setting aiVerified)
+const PINEDRAMA_SHORT_DRAMA_PATTERN =
+  /\b(?:short drama|complete short drama|full short drama|mini drama|microdrama|micro drama|vertical drama|billionaire|ceo|contract marriage|marriage contract|contract wife|contract husband|werewolf|alpha|mafia boss|mafia|revenge|betrayed|secret heir|hidden billionaire|heiress|divorce|short film|horror short|thriller short)\b/i;
 
 // High-confidence multi-word positive AI drama signals
 const STRONG_POSITIVE_PATTERNS: Array<{ pattern: RegExp; weight: number }> = [
@@ -304,7 +319,6 @@ export function extractEpisodeInfo(title: string, channelTitle = ''): {
 
 function deriveLabel(categorySlug: string, aiVerified: boolean, isRoblox: boolean): string {
   if (isRoblox && !aiVerified) return 'Roblox Drama';
-  if (!aiVerified) return 'Drama';
   switch (categorySlug) {
     case 'billionaire':
       return 'Billionaire';
@@ -328,7 +342,7 @@ function deriveLabel(categorySlug: string, aiVerified: boolean, isRoblox: boolea
     case 'shorts':
       return 'Short Drama';
     default:
-      return 'AI Drama';
+      return aiVerified ? 'AI Drama' : 'Short Drama';
   }
 }
 
@@ -375,6 +389,10 @@ export function evaluateVideoRelevance(
 
   // 1c. Keep default global feed aligned to PineDrama AI short dramas (allow Tagalog only when explicitly queried)
   const explicitRegionalQuery = /(?:pinoy|tagalog|filipino|pilipino)/i.test(context.userQuery || '');
+  const explicitForeignLangQuery =
+    /(?:pinoy|tagalog|filipino|pilipino|spanish|espanol|korean|chinese|japanese|hindi|urdu|arabic|french|turkish)/i.test(
+      context.userQuery || ''
+    );
   if (!explicitRegionalQuery && TAGALOG_REGIONAL_PATTERN.test(primaryCorpus)) {
     return {
       accepted: false,
@@ -385,6 +403,24 @@ export function evaluateVideoRelevance(
       episodeNumber,
       seriesKey,
     };
+  }
+
+  // 1d. Reject predominantly non-Latin titles unless explicitly requested
+  if (!explicitForeignLangQuery) {
+    const cleanTitleLetters = titleText.replace(/#\S*/g, '');
+    const allLetters = cleanTitleLetters.match(/\p{L}/gu) || [];
+    const asciiLatinLetters = cleanTitleLetters.match(/[A-Za-z]/g) || [];
+    if (allLetters.length >= 6 && asciiLatinLetters.length / allLetters.length < 0.55) {
+      return {
+        accepted: false,
+        score: 0,
+        aiVerified: false,
+        aiLabel: 'Excluded',
+        reason: 'non_english_script',
+        episodeNumber,
+        seriesKey,
+      };
+    }
   }
 
   // 2. Hard negative disqualifiers in title, tags, or channel
@@ -448,9 +484,11 @@ export function evaluateVideoRelevance(
 
   // 4. Positive signals & evidence verification
   const hasAiEvidence =
+    Boolean(candidate.aiUsageHint) ||
     AI_EVIDENCE_PATTERNS.some((re) => re.test(fullCorpus)) ||
     /\b(?:ai|a\.i\.)\b/i.test(channelText);
   const hasStoryDrama = STORY_DRAMA_PATTERNS.some((re) => re.test(fullCorpus));
+  const hasPineDramaSignal = PINEDRAMA_SHORT_DRAMA_PATTERN.test(primaryCorpus);
   const hasTagalogPinoy = TAGALOG_REGIONAL_PATTERN.test(fullCorpus);
 
   // Strict stock provider guard: Pexels/Pixabay MUST explicitly prove AI-generated AND drama/story narrative
@@ -486,6 +524,8 @@ export function evaluateVideoRelevance(
 
   const allowRobloxStory =
     explicitRegionalQuery && isRobloxMatch && hasStoryDrama && hasTagalogPinoy;
+  const allowDailymotionShortDrama =
+    candidate.provider === 'dailymotion' && hasStoryDrama && hasPineDramaSignal;
 
   if (!hasStoryDrama) {
     return {
@@ -499,7 +539,8 @@ export function evaluateVideoRelevance(
     };
   }
 
-  if (!hasAiEvidence && !allowRobloxStory) {
+  // PeerTube strictly requires AI evidence + story/drama; Dailymotion also allows authentic PineDrama vertical short dramas (with aiVerified kept strictly false unless AI evidence exists).
+  if (!hasAiEvidence && !allowRobloxStory && !allowDailymotionShortDrama) {
     return {
       accepted: false,
       score: 15,
@@ -523,7 +564,9 @@ export function evaluateVideoRelevance(
   }
 
   if (hasAiEvidence) score += 26;
+  else if (allowDailymotionShortDrama) score += 24;
   if (hasStoryDrama) score += 22;
+  if (candidate.provider === 'dailymotion' && candidate.orientation === 'vertical') score += 8;
   if (episodeNumber !== null) score += 8;
   if (/\b(?:ai drama|ai stories|ai story|ai movies?|ai cinema|ai short films|hero ai|secretdrama ai)\b/i.test(channelText)) {
     score += 14;
@@ -576,7 +619,11 @@ export function evaluateVideoRelevance(
     score: finalScore,
     aiVerified: hasAiEvidence,
     aiLabel: deriveLabel(context.categorySlug, hasAiEvidence, isRobloxMatch),
-    reason: accepted ? 'verified_ai_drama' : 'score_below_threshold',
+    reason: accepted
+      ? hasAiEvidence
+        ? 'verified_ai_drama'
+        : 'verified_short_drama'
+      : 'score_below_threshold',
     episodeNumber,
     seriesKey,
   };
@@ -598,6 +645,8 @@ export function candidateToVideoItem(
     thumbnailHigh: candidate.thumbnailHigh,
     videoUrl: candidate.videoUrl,
     playerUrl: candidate.playerUrl,
+    hlsUrl: candidate.hlsUrl ?? null,
+    embedUrl: candidate.embedUrl ?? null,
     canonicalUrl: candidate.canonicalUrl,
     channelId: candidate.channelId,
     channelTitle: candidate.channelTitle,

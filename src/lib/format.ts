@@ -82,6 +82,55 @@ export function extractYouTubeVideoId(input: string): string | null {
   return null;
 }
 
+export function extractVideoLookupTarget(
+  input: string
+): { id: string; provider?: 'dailymotion' | 'peertube' | 'pixabay' | 'youtube' } | null {
+  const trimmed = input.trim();
+  if (!trimmed) return null;
+
+  if (/^dailymotion:[a-z0-9]{5,12}$/i.test(trimmed)) {
+    return { id: `dailymotion:${trimmed.slice(12)}`, provider: 'dailymotion' };
+  }
+  if (/^peertube:[^:\s]+:[0-9a-f-]{8,64}$/i.test(trimmed)) {
+    return { id: trimmed, provider: 'peertube' };
+  }
+  if (/^pixabay:\d+$/i.test(trimmed)) {
+    return { id: trimmed.toLowerCase(), provider: 'pixabay' };
+  }
+
+  try {
+    const url = new URL(trimmed);
+    const host = url.hostname.toLowerCase();
+    if (host.includes('dailymotion.com')) {
+      const m = url.pathname.match(/\/video\/([a-z0-9]{5,12})/i);
+      if (m) return { id: `dailymotion:${m[1]}`, provider: 'dailymotion' };
+      const vParam = url.searchParams.get('video');
+      if (vParam && /^[a-z0-9]{5,12}$/i.test(vParam)) {
+        return { id: `dailymotion:${vParam}`, provider: 'dailymotion' };
+      }
+    }
+    if (host === 'dai.ly') {
+      const id = url.pathname.replace('/', '').trim();
+      if (/^[a-z0-9]{5,12}$/i.test(id)) return { id: `dailymotion:${id}`, provider: 'dailymotion' };
+    }
+    const ptMatch = url.pathname.match(/\/videos\/(?:watch|embed)\/([0-9a-f-]{8,64})/i);
+    if (ptMatch) {
+      return { id: `peertube:${host}:${ptMatch[1]}`, provider: 'peertube' };
+    }
+  } catch {
+    // not a URL
+  }
+
+  if (/^x[a-z0-9]{4,11}$/i.test(trimmed)) {
+    return { id: `dailymotion:${trimmed}`, provider: 'dailymotion' };
+  }
+
+  const ytId = extractYouTubeVideoId(trimmed);
+  if (ytId) return { id: ytId, provider: 'youtube' };
+
+  return null;
+}
+
 export function initClosedByFallback() {
   if (typeof window === 'undefined') return;
   if ('closedBy' in HTMLDialogElement.prototype) return;

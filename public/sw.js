@@ -1,5 +1,5 @@
-const SHELL_CACHE = 'aikada-shell-v1';
-const META_CACHE = 'aikada-meta-v1';
+const SHELL_CACHE = 'aikada-shell-v2';
+const META_CACHE = 'aikada-meta-v2';
 
 const APP_SHELL_URLS = [
   '/',
@@ -13,8 +13,11 @@ const APP_SHELL_URLS = [
   '/icons/apple-touch-icon.png',
 ];
 
-// Never intercept YouTube video/media playback domains
+// Never intercept external video/media playback or API domains
 const EXCLUDED_HOSTS = [
+  'dailymotion.com',
+  'dmcdn.net',
+  'sepiasearch.org',
   'youtube.com',
   'www.youtube.com',
   'youtube-nocookie.com',

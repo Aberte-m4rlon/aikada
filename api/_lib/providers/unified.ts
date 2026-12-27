@@ -11,9 +11,14 @@ import type {
   VideoItem,
   VideoProvider,
 } from '../types.js';
+import { sanitizeProviderQuery } from './common.js';
+import {
+  isDailymotionConfigured,
+  searchDailymotionCandidates,
+} from './dailymotion.js';
+import { isPeerTubeConfigured, searchPeerTubeCandidates } from './peertube.js';
 import { isPexelsConfigured, searchPexelsCandidates } from './pexels.js';
 import { isPixabayConfigured, searchPixabayCandidates } from './pixabay.js';
-import { isYouTubeConfigured, searchYouTubeCandidates } from './youtube.js';
 
 interface MemoryCacheEntry {
   videos: VideoItem[];
@@ -36,20 +41,19 @@ export function normalizeSearchQuery(raw: string): string {
 
 export function createEmptyProviderStatus(): ProviderStatusMap {
   return {
-    youtube: {
-      provider: 'youtube',
-      name: 'YouTube',
-      configured: isYouTubeConfigured(),
-      state: isYouTubeConfigured() ? 'ok' : 'unconfigured',
+    dailymotion: {
+      provider: 'dailymotion',
+      name: 'Dailymotion',
+      configured: isDailymotionConfigured(),
+      state: 'ok',
       returnedCount: 0,
       rejectedCount: 0,
     },
-    pexels: {
-      provider: 'pexels',
-      name: 'Pexels',
-      configured: isPexelsConfigured(),
-      state: isPexelsConfigured() ? 'ok' : 'unconfigured',
-      message: isPexelsConfigured() ? undefined : 'Add PEXELS_API_KEY in Vercel to enable.',
+    peertube: {
+      provider: 'peertube',
+      name: 'PeerTube',
+      configured: isPeerTubeConfigured(),
+      state: 'ok',
       returnedCount: 0,
       rejectedCount: 0,
     },
@@ -59,6 +63,15 @@ export function createEmptyProviderStatus(): ProviderStatusMap {
       configured: isPixabayConfigured(),
       state: isPixabayConfigured() ? 'ok' : 'unconfigured',
       message: isPixabayConfigured() ? undefined : 'Add PIXABAY_API_KEY in Vercel to enable.',
+      returnedCount: 0,
+      rejectedCount: 0,
+    },
+    pexels: {
+      provider: 'pexels',
+      name: 'Pexels',
+      configured: isPexelsConfigured(),
+      state: isPexelsConfigured() ? 'ok' : 'unconfigured',
+      message: isPexelsConfigured() ? undefined : 'Add PEXELS_API_KEY in Vercel to enable.',
       returnedCount: 0,
       rejectedCount: 0,
     },
@@ -145,13 +158,22 @@ function applyProviderVerdicts(
   return accepted;
 }
 
+function countByProvider(videos: VideoItem[], status: ProviderStatusMap): void {
+  for (const v of videos) {
+    if (v.provider === 'dailymotion') status.dailymotion.returnedCount += 1;
+    else if (v.provider === 'peertube') status.peertube.returnedCount += 1;
+    else if (v.provider === 'pixabay') status.pixabay.returnedCount += 1;
+    else if (v.provider === 'pexels') status.pexels.returnedCount += 1;
+  }
+}
+
 export async function discoverUnifiedVideos(
   options: UnifiedSearchOptions
 ): Promise<UnifiedSearchResult> {
   const page = Math.max(1, options.page || 1);
   const nowMs = Date.now();
   const normalizedQuery = normalizeSearchQuery(options.query);
-  const cacheKey = `v3:${options.cacheKey}:p${page}:${options.pageToken || '0'}`;
+  const cacheKey = `v4:${options.cacheKey}:p${page}:${options.pageToken || '0'}`;
 
   // 1. Check in-memory warm cache
   const mem = memoryCache.get(cacheKey);
@@ -166,9 +188,16 @@ export async function discoverUnifiedVideos(
       nextPageToken: mem.nextPageToken,
       totalFilteredOut: mem.totalFilteredOut,
       providerStatus: {
-        youtube: { ...mem.providerStatus.youtube, state: mem.providerStatus.youtube.configured ? 'cached' : 'unconfigured' },
-        pexels: { ...mem.providerStatus.pexels, state: mem.providerStatus.pexels.configured ? 'cached' : 'unconfigured' },
-        pixabay: { ...mem.providerStatus.pixabay, state: mem.providerStatus.pixabay.configured ? 'cached' : 'unconfigured' },
+        dailymotion: { ...mem.providerStatus.dailymotion, state: 'cached' },
+        peertube: { ...mem.providerStatus.peertube, state: 'cached' },
+        pixabay: {
+          ...mem.providerStatus.pixabay,
+          state: mem.providerStatus.pixabay.configured ? 'cached' : 'unconfigured',
+        },
+        pexels: {
+          ...mem.providerStatus.pexels,
+          state: mem.providerStatus.pexels.configured ? 'cached' : 'unconfigured',
+        },
       },
     };
   }
@@ -177,15 +206,11 @@ export async function discoverUnifiedVideos(
   const dbEntry = await readSupabaseCache(cacheKey);
   if (!options.forceRefresh && dbEntry && !dbEntry.isExpired) {
     const status = createEmptyProviderStatus();
-    if (status.youtube.configured) status.youtube.state = 'cached';
-    if (status.pexels.configured) status.pexels.state = 'cached';
+    status.dailymotion.state = 'cached';
+    status.peertube.state = 'cached';
     if (status.pixabay.configured) status.pixabay.state = 'cached';
-
-    for (const v of dbEntry.payload) {
-      const p: VideoProvider =
-        v.provider === 'pexels' || v.provider === 'pixabay' ? v.provider : 'youtube';
-      status[p].returnedCount += 1;
-    }
+    if (status.pexels.configured) status.pexels.state = 'cached';
+    countByProvider(dbEntry.payload, status);
 
     memoryCache.set(cacheKey, {
       videos: dbEntry.payload,
@@ -210,86 +235,90 @@ export async function discoverUnifiedVideos(
     };
   }
 
-  // 3. Query requested providers concurrently with fault isolation
+  // 3. Query active non-YouTube providers concurrently with fault isolation
   const status = createEmptyProviderStatus();
   const filter = options.providerFilter || 'all';
-  const wantYt = filter === 'all' || filter === 'youtube';
-  const wantPexels = filter === 'all' || filter === 'pexels';
+  const wantDm = filter === 'all' || filter === 'dailymotion';
+  // Keep vertical Shorts on Dailymotion where 9:16 short dramas are dense; include PeerTube elsewhere.
+  const wantPt =
+    filter === 'peertube' || (filter === 'all' && options.orientation !== 'vertical');
   const wantPixabay = filter === 'all' || filter === 'pixabay';
+  const wantPexels = filter === 'all' || filter === 'pexels';
 
-  // Ensure stock-provider query stays simple & literal (use first OR clause because Pixabay ANDs terms)
-  const primaryClause = normalizedQuery.split(/\s+OR\s+/i)[0] || normalizedQuery;
-  const stockQuery = primaryClause
-    .replace(/"/g, '')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .slice(0, 80);
+  const cleanQuery = sanitizeProviderQuery(normalizedQuery, 90);
 
-  const explicitLangQuery = /\b(?:pinoy|tagalog|filipino|spanish|korean|chinese|japanese)\b/i.test(
-    options.userQuery || ''
-  );
+  const explicitLangQuery =
+    /\b(?:pinoy|tagalog|filipino|spanish|espanol|korean|chinese|japanese|hindi|arabic|french)\b/i.test(
+      options.userQuery || ''
+    );
   const effectiveLang = explicitLangQuery ? undefined : options.relevanceLanguage ?? 'en';
 
-  const [ytSettled, pexelsSettled, pixabaySettled] = await Promise.allSettled([
-    wantYt
-      ? searchYouTubeCandidates({
-          query: normalizedQuery,
-          maxResults: options.maxResults || 24,
+  const [dmSettled, ptSettled, pixabaySettled, pexelsSettled] = await Promise.allSettled([
+    wantDm
+      ? searchDailymotionCandidates({
+          query: cleanQuery,
+          page,
+          perPage: options.maxResults || 24,
           order: options.order || 'relevance',
           videoDuration: options.videoDuration || 'any',
-          regionCode: options.regionCode,
-          relevanceLanguage: effectiveLang,
-          safeSearch: options.safeSearch,
           isShorts: options.isShorts,
-          pageToken: options.pageToken,
+          language: effectiveLang,
         })
       : Promise.resolve(null),
-    wantPexels
-      ? searchPexelsCandidates({
-          query: stockQuery,
+    wantPt
+      ? searchPeerTubeCandidates({
+          query: cleanQuery,
           page,
           perPage: 12,
-          orientation: options.orientation,
+          order: options.order || 'relevance',
+          videoDuration: options.videoDuration || 'any',
+          language: effectiveLang,
         })
       : Promise.resolve(null),
     wantPixabay
       ? searchPixabayCandidates({
-          query: stockQuery,
+          query: cleanQuery.slice(0, 80),
           page,
-          perPage: 12,
+          perPage: 10,
+        })
+      : Promise.resolve(null),
+    wantPexels
+      ? searchPexelsCandidates({
+          query: cleanQuery.slice(0, 80),
+          page,
+          perPage: 10,
+          orientation: options.orientation,
         })
       : Promise.resolve(null),
   ]);
 
   const collected: VideoItem[] = [];
-  let nextPageToken: string | null = null;
   let hasMore = false;
 
-  if (ytSettled.status === 'fulfilled' && ytSettled.value) {
-    const r = ytSettled.value;
-    status.youtube.state = r.state;
-    status.youtube.message = r.message;
+  if (dmSettled.status === 'fulfilled' && dmSettled.value) {
+    const r = dmSettled.value;
+    status.dailymotion.state = r.state;
+    status.dailymotion.message = r.message;
     if (r.state === 'ok') {
-      collected.push(...applyProviderVerdicts('youtube', r.items, options, status.youtube));
-      nextPageToken = r.nextPageToken || null;
+      collected.push(...applyProviderVerdicts('dailymotion', r.items, options, status.dailymotion));
       hasMore = hasMore || r.hasMore;
     }
-  } else if (wantYt && ytSettled.status === 'rejected') {
-    status.youtube.state = 'error';
-    status.youtube.message = 'YouTube request failed.';
+  } else if (wantDm && dmSettled.status === 'rejected') {
+    status.dailymotion.state = 'error';
+    status.dailymotion.message = 'Dailymotion request failed.';
   }
 
-  if (pexelsSettled.status === 'fulfilled' && pexelsSettled.value) {
-    const r = pexelsSettled.value;
-    status.pexels.state = r.state;
-    status.pexels.message = r.message;
+  if (ptSettled.status === 'fulfilled' && ptSettled.value) {
+    const r = ptSettled.value;
+    status.peertube.state = r.state;
+    status.peertube.message = r.message;
     if (r.state === 'ok') {
-      collected.push(...applyProviderVerdicts('pexels', r.items, options, status.pexels));
+      collected.push(...applyProviderVerdicts('peertube', r.items, options, status.peertube));
       hasMore = hasMore || r.hasMore;
     }
-  } else if (wantPexels && pexelsSettled.status === 'rejected') {
-    status.pexels.state = 'error';
-    status.pexels.message = 'Pexels request failed.';
+  } else if (wantPt && ptSettled.status === 'rejected') {
+    status.peertube.state = 'error';
+    status.peertube.message = 'PeerTube request failed.';
   }
 
   if (pixabaySettled.status === 'fulfilled' && pixabaySettled.value) {
@@ -305,13 +334,32 @@ export async function discoverUnifiedVideos(
     status.pixabay.message = 'Pixabay request failed.';
   }
 
-  const totalFilteredOut =
-    status.youtube.rejectedCount + status.pexels.rejectedCount + status.pixabay.rejectedCount;
+  if (pexelsSettled.status === 'fulfilled' && pexelsSettled.value) {
+    const r = pexelsSettled.value;
+    status.pexels.state = r.state;
+    status.pexels.message = r.message;
+    if (r.state === 'ok') {
+      collected.push(...applyProviderVerdicts('pexels', r.items, options, status.pexels));
+      hasMore = hasMore || r.hasMore;
+    }
+  } else if (wantPexels && pexelsSettled.status === 'rejected') {
+    status.pexels.state = 'error';
+    status.pexels.message = 'Pexels request failed.';
+  }
 
-  // Deduplicate strictly by providerId, canonicalUrl, and title+creator
+  const totalFilteredOut =
+    status.dailymotion.rejectedCount +
+    status.peertube.rejectedCount +
+    status.pixabay.rejectedCount +
+    status.pexels.rejectedCount;
+
   const deduped = deduplicateVideos(collected);
 
-  // Sort strictly verified items cleanly
+  const boostPeerTube =
+    options.categorySlug === 'ai-mini-movies' ||
+    options.categorySlug === 'horror' ||
+    options.categorySlug === 'trending-dramas';
+
   const sorted = [...deduped].sort((a, b) => {
     if (options.order === 'date') {
       const ta = a.publishedAt ? new Date(a.publishedAt).getTime() : 0;
@@ -321,15 +369,17 @@ export async function discoverUnifiedVideos(
     if (options.order === 'viewCount') {
       return (b.viewCount || 0) - (a.viewCount || 0);
     }
-    return (b.relevanceScore || 0) - (a.relevanceScore || 0);
+    const sa = (a.relevanceScore || 0) + (boostPeerTube && a.provider === 'peertube' ? 4 : 0);
+    const sb = (b.relevanceScore || 0) + (boostPeerTube && b.provider === 'peertube' ? 4 : 0);
+    return sb - sa;
   });
 
   const anyRateLimited =
-    status.youtube.state === 'rate_limited' ||
-    status.pexels.state === 'rate_limited' ||
-    status.pixabay.state === 'rate_limited';
+    status.dailymotion.state === 'rate_limited' ||
+    status.peertube.state === 'rate_limited' ||
+    status.pixabay.state === 'rate_limited' ||
+    status.pexels.state === 'rate_limited';
 
-  // Stale cache fallback if providers hit rate limits and returned nothing
   if (sorted.length === 0 && anyRateLimited && dbEntry && dbEntry.payload.length > 0) {
     return {
       videos: dbEntry.payload,
@@ -342,7 +392,7 @@ export async function discoverUnifiedVideos(
       totalFilteredOut,
       providerStatus: status,
       errorCode: 'QUOTA_EXCEEDED',
-      notice: 'A video provider hit its rate limit — showing cached verified AI dramas.',
+      notice: 'A video provider hit its rate limit — showing cached dramas.',
     };
   }
 
@@ -351,25 +401,24 @@ export async function discoverUnifiedVideos(
     videos: sorted,
     providerStatus: status,
     totalFilteredOut,
-    nextPageToken,
+    nextPageToken: null,
     hasMore,
     fetchedAt,
     expiresAtMs: nowMs + options.ttlSeconds * 1000,
   });
 
-  // Cache only non-empty verified arrays (or short-TTL empty? Better: cache non-empty for full TTL)
   if (sorted.length > 0) {
     await writeSupabaseCache(cacheKey, sorted, options.ttlSeconds);
   }
 
   const notices: string[] = [];
-  if (status.youtube.state === 'rate_limited') {
-    notices.push('YouTube daily quota reached.');
-  } else if (status.youtube.state === 'error' && status.youtube.message) {
-    notices.push(`YouTube: ${status.youtube.message}`);
+  if (status.dailymotion.state === 'rate_limited') notices.push('Dailymotion rate limit reached.');
+  else if (status.dailymotion.state === 'error' && status.dailymotion.message) {
+    notices.push(`Dailymotion: ${status.dailymotion.message}`);
   }
-  if (status.pexels.state === 'rate_limited') notices.push('Pexels rate limit reached.');
+  if (status.peertube.state === 'rate_limited') notices.push('PeerTube rate limit reached.');
   if (status.pixabay.state === 'rate_limited') notices.push('Pixabay rate limit reached.');
+  if (status.pexels.state === 'rate_limited') notices.push('Pexels rate limit reached.');
 
   return {
     videos: sorted,
@@ -378,7 +427,7 @@ export async function discoverUnifiedVideos(
     fetchedAt,
     page,
     hasMore,
-    nextPageToken,
+    nextPageToken: null,
     totalFilteredOut,
     providerStatus: status,
     errorCode: anyRateLimited ? 'QUOTA_EXCEEDED' : undefined,

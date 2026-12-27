@@ -3,7 +3,6 @@ import {
   createEmptyProviderStatus,
   discoverUnifiedVideos,
 } from '../_lib/providers/unified.js';
-import { isYouTubeConfigured } from '../_lib/providers/youtube.js';
 import { deduplicateVideos } from '../_lib/relevance.js';
 import {
   getActiveCategories,
@@ -75,7 +74,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       });
 
       filteredOutTotal += result.totalFilteredOut;
-      for (const p of ['youtube', 'pexels', 'pixabay'] as const) {
+      for (const p of ['dailymotion', 'peertube', 'pixabay', 'pexels'] as const) {
         aggStatus[p].returnedCount += result.providerStatus[p].returnedCount;
         aggStatus[p].rejectedCount += result.providerStatus[p].rejectedCount;
         if (result.providerStatus[p].state === 'rate_limited') aggStatus[p].state = 'rate_limited';
@@ -116,6 +115,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       forceRefresh,
     });
     filteredOutTotal += shortsResult.totalFilteredOut;
+    for (const p of ['dailymotion', 'peertube', 'pixabay', 'pexels'] as const) {
+      aggStatus[p].returnedCount += shortsResult.providerStatus[p].returnedCount;
+      aggStatus[p].rejectedCount += shortsResult.providerStatus[p].rejectedCount;
+    }
     shorts = shortsResult.videos;
   }
 
@@ -187,7 +190,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   ]).slice(0, 12);
 
   const pinnedItems: VideoItem[] = pinnedRecords
-    .filter((rec) => rec.video_data && rec.video_data.id)
+    .filter((rec) => rec.video_data && rec.video_data.id && rec.video_data.provider !== 'youtube')
     .map((rec) => ({
       ...rec.video_data,
       badgeText: rec.badge_text || 'Featured',
@@ -209,7 +212,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (h3) autoHeroPool.push({ ...h3, badgeText: 'Romance' });
   if (h4) autoHeroPool.push({ ...h4, badgeText: 'Fantasy' });
   if (h5) autoHeroPool.push({ ...h5, badgeText: 'Mafia' });
-  if (h6) autoHeroPool.push({ ...h6, badgeText: 'Full Movie' });
+  if (h6) autoHeroPool.push({ ...h6, badgeText: 'AI Film' });
 
   let featured: VideoItem[] = [];
   if (settings.featured_mode === 'pinned_only' && pinnedItems.length > 0) {
@@ -224,9 +227,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   const quotaExceeded =
-    aggStatus.youtube.state === 'rate_limited' ||
-    aggStatus.pexels.state === 'rate_limited' ||
-    aggStatus.pixabay.state === 'rate_limited';
+    aggStatus.dailymotion.state === 'rate_limited' ||
+    aggStatus.peertube.state === 'rate_limited' ||
+    aggStatus.pixabay.state === 'rate_limited' ||
+    aggStatus.pexels.state === 'rate_limited';
   const anyStale = enrichedSections.some((s) => s.stale);
   const firstNotice = enrichedSections.find((s) => s.notice)?.notice;
 
@@ -248,9 +252,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     quotaExceeded,
     notice:
       quotaExceeded && anyStale
-        ? 'Provider rate limit reached — showing cached verified AI dramas.'
+        ? 'Provider rate limit reached — showing cached dramas.'
         : firstNotice,
-    youtubeConfigured: isYouTubeConfigured(),
+    youtubeConfigured: false,
     fetchedAt: new Date().toISOString(),
   };
 

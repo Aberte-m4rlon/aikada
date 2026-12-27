@@ -1,6 +1,5 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { discoverUnifiedVideos, normalizeSearchQuery } from '../_lib/providers/unified.js';
-import { isYouTubeConfigured } from '../_lib/providers/youtube.js';
 import { getActiveCategories, getAppSettings } from '../_lib/supabaseServer.js';
 import type { CategoryConfig, DiscoveryResponse, VideoProvider } from '../_lib/types.js';
 
@@ -40,7 +39,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       ? orientationParam
       : 'all';
   const providerFilter: 'all' | VideoProvider =
-    providerParam === 'youtube' || providerParam === 'pexels' || providerParam === 'pixabay'
+    providerParam === 'dailymotion' ||
+    providerParam === 'peertube' ||
+    providerParam === 'pixabay' ||
+    providerParam === 'pexels'
       ? providerParam
       : 'all';
 
@@ -55,14 +57,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const isShorts = shortsFlag || Boolean(matchedCategory?.is_shorts);
   const effectiveCategorySlug = matchedCategory?.slug || (isShorts ? 'shorts' : 'trending-dramas');
   const effectiveCategoryName =
-    matchedCategory?.name || (isShorts ? 'AI Reels & Shorts' : rawQuery ? 'AI Drama Search' : 'AI Dramas');
+    matchedCategory?.name || (isShorts ? 'Short Dramas' : rawQuery ? 'Drama Search' : 'Short Dramas');
 
   const effectiveQuery =
     rawQuery ||
     matchedCategory?.search_query ||
-    (isShorts
-      ? '"AI short drama" shorts OR "billionaire AI drama" shorts'
-      : '"AI short drama" OR "billionaire AI drama" OR "AI revenge short drama"');
+    (isShorts ? 'short drama' : 'AI short drama');
 
   const result = await discoverUnifiedVideos({
     cacheKey: `discover:${effectiveCategorySlug}:${providerFilter}:${orientation}:${order}:${videoDuration}:${isShorts ? '1' : '0'}:${settings.region_code}:${encodeURIComponent(effectiveQuery.toLowerCase())}`,
@@ -93,9 +93,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     } else if (result.errorCode === 'QUOTA_EXCEEDED') {
       emptyReason = 'Rate limit reached. Try again later.';
     } else if (result.totalFilteredOut > 0) {
-      emptyReason = `No AI short dramas matched "${rawQuery || effectiveCategoryName}".`;
+      emptyReason = `No short dramas or AI films matched "${rawQuery || effectiveCategoryName}".`;
     } else {
-      emptyReason = `Try "billionaire AI drama", "AI revenge short drama", or "werewolf AI drama".`;
+      emptyReason = `Try searching "billionaire short drama", "revenge short drama", or "AI short film".`;
     }
   }
 
@@ -115,7 +115,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     errorCode: result.errorCode,
     notice: result.notice,
     quotaExceeded: result.errorCode === 'QUOTA_EXCEEDED',
-    youtubeConfigured: isYouTubeConfigured(),
+    youtubeConfigured: false,
   };
 
   res.setHeader(

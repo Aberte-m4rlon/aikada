@@ -73,7 +73,7 @@ export function DramaDetailsView({
     progress &&
     progress.progressSeconds > 5 &&
     (progress.durationSeconds === 0 || progress.progressSeconds < progress.durationSeconds - 20);
-  const providerName = liveVideo.providerName || liveVideo.source || 'YouTube';
+  const providerName = liveVideo.providerName || liveVideo.source || 'AIKADA Source';
   const sourceUrl = liveVideo.canonicalUrl || liveVideo.youtubeUrl;
 
   const fullEpisodeList = [liveVideo, ...episodes.filter((e) => e.id !== liveVideo.id)];

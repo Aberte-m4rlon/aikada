@@ -167,13 +167,8 @@ export interface YouTubeFetchOptions {
   pageToken?: string;
 }
 
-export interface ProviderFetchResult {
-  state: 'ok' | 'unconfigured' | 'rate_limited' | 'error';
-  items: RawProviderCandidate[];
-  nextPageToken?: string | null;
-  hasMore: boolean;
-  message?: string;
-}
+export type { ProviderFetchResult } from './common.js';
+import type { ProviderFetchResult } from './common.js';
 
 export async function searchYouTubeCandidates(
   options: YouTubeFetchOptions
