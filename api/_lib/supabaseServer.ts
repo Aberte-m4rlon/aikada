@@ -34,7 +34,7 @@ export const FALLBACK_CATEGORIES: CategoryConfig[] = [
   {
     slug: 'revenge',
     name: 'Revenge',
-    search_query: '"AI revenge short drama" OR "betrayed wife AI drama" OR "secret heir AI drama"',
+    search_query: 'AI revenge story OR betrayed wife AI drama OR AI comeback drama OR AI karma drama',
     icon: 'swords',
     description: 'Betrayal, karma, and comeback AI dramas.',
     is_active: true,
