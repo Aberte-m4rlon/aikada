@@ -65,7 +65,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         query: cat.search_query,
         categorySlug: cat.slug,
         categoryName: cat.name,
-        order: cat.slug === 'trending-dramas' ? 'viewCount' : 'relevance',
+        order: 'relevance',
         regionCode: settings.region_code,
         relevanceLanguage: 'en',
         safeSearch: settings.safe_search,

@@ -143,12 +143,7 @@ export async function searchDailymotionCandidates(options: {
 
   const page = Math.max(1, options.page || 1);
   const limit = Math.min(30, Math.max(10, options.perPage || 20));
-  const sort =
-    options.order === 'viewCount'
-      ? 'visited'
-      : options.order === 'date'
-        ? 'recent'
-        : 'relevance';
+  const sort = options.order === 'date' ? 'recent' : 'relevance';
 
   const params = new URLSearchParams({
     search,

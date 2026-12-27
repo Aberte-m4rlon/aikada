@@ -53,7 +53,7 @@ interface PeerTubeItemRaw {
   aspectRatio?: number;
   nsfw?: boolean;
   isLive?: boolean;
-  aiUsage?: string | null;
+  aiUsage?: string | { id?: number; label?: string } | null;
   url?: string;
   embedPath?: string;
   embedUrl?: string;
@@ -144,6 +144,16 @@ async function fetchPeerTubeInstanceDetail(
   }
 }
 
+function hasAiUsageFlag(aiUsage: PeerTubeItemRaw['aiUsage']): boolean {
+  const label =
+    typeof aiUsage === 'string'
+      ? aiUsage
+      : aiUsage && typeof aiUsage === 'object' && typeof aiUsage.label === 'string'
+        ? aiUsage.label
+        : '';
+  return /\bai\b/i.test(label) && !/\b(?:no ai|none|not specified)\b/i.test(label);
+}
+
 function mapPeerTubeItem(
   item: PeerTubeItemRaw,
   hostFallback?: string,
@@ -177,7 +187,7 @@ function mapPeerTubeItem(
     (item.thumbnailPath ? `https://${host}${item.thumbnailPath}` : '');
 
   const rawDesc = item.description || item.truncatedDescription || '';
-  const aiUsageHint = Boolean(item.aiUsage && item.aiUsage.toLowerCase() !== 'none');
+  const aiUsageHint = hasAiUsageFlag(item.aiUsage);
 
   return {
     provider: 'peertube',
