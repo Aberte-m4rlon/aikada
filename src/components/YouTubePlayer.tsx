@@ -391,7 +391,10 @@ export function YouTubePlayer({
       }`}
     >
       {finalError ? (
-        <div className="relative w-full h-full flex flex-col items-center justify-center p-6 text-center bg-[#0C0D12]">
+        <div
+          key="error"
+          className="relative w-full h-full flex flex-col items-center justify-center p-6 text-center bg-[#0C0D12]"
+        >
           <img
             src={video.thumbnailHigh || video.thumbnail}
             alt=""
@@ -429,7 +432,7 @@ export function YouTubePlayer({
           </div>
         </div>
       ) : (
-        <>
+        <div key="player" className="relative w-full h-full">
           <div ref={hostRef} className="w-full h-full" />
 
           {!ready && (
@@ -558,7 +561,7 @@ export function YouTubePlayer({
               />
             </div>
           )}
-        </>
+        </div>
       )}
     </div>
   );
