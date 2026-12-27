@@ -114,34 +114,45 @@ const STOCK_DISQUALIFIERS: RegExp[] = [
   /\bslow motion\b/i,
 ];
 
+// Regional Tagalog/Filipino terms excluded from default global PineDrama feeds unless explicitly searched
+const TAGALOG_REGIONAL_PATTERN =
+  /\b(?:pinoy|tagalog|filipino|pilipino|kwento|kuwento|aswang|multo|pulubi|bilyonaryo|tindera|magulang|itinaboy|minaliit|kabanata|asawa|nanay|tatay|pamilya|mahirap|mayaman|nainlove|katatakutan|ofw|doktora|bangketa)\b/i;
+
 // High-confidence multi-word positive AI drama signals
 const STRONG_POSITIVE_PATTERNS: Array<{ pattern: RegExp; weight: number }> = [
   { pattern: /\bai[- ]generated drama\b/i, weight: 45 },
-  { pattern: /\bai filipino drama\b/i, weight: 45 },
-  { pattern: /\bpinoy ai drama\b/i, weight: 45 },
-  { pattern: /\btagalog ai drama\b/i, weight: 45 },
-  { pattern: /\bai pinoy story\b/i, weight: 42 },
-  { pattern: /\bai filipino stor(?:y|ies)\b/i, weight: 42 },
-  { pattern: /\bai short (?:movie|film|drama)\b/i, weight: 40 },
+  { pattern: /\bai short (?:movie|film|drama)\b/i, weight: 45 },
   { pattern: /\bai mini movie\b/i, weight: 42 },
-  { pattern: /\bai revenge (?:story|drama)\b/i, weight: 42 },
-  { pattern: /\bai love story\b/i, weight: 42 },
-  { pattern: /\bai romance drama\b/i, weight: 42 },
+  { pattern: /\bai drama full movie\b/i, weight: 45 },
+  { pattern: /\bbillionaire ai drama\b/i, weight: 45 },
+  { pattern: /\bceo ai (?:short )?drama\b/i, weight: 45 },
+  { pattern: /\bcontract (?:marriage|husband|wife|bride)\b/i, weight: 38 },
+  { pattern: /\bwerewolf ai\b/i, weight: 45 },
+  { pattern: /\balpha romance\b/i, weight: 40 },
+  { pattern: /\bmafia ai\b/i, weight: 45 },
+  { pattern: /\bmafia (?:romance|boss|don)\b/i, weight: 38 },
+  { pattern: /\bsecret heir\b/i, weight: 36 },
+  { pattern: /\bhidden billionaire\b/i, weight: 38 },
+  { pattern: /\bai revenge (?:story|drama|short)\b/i, weight: 44 },
+  { pattern: /\bai love (?:story|drama)\b/i, weight: 42 },
+  { pattern: /\bai romance (?:drama|short|movie|series)\b/i, weight: 44 },
   { pattern: /\bai family drama\b/i, weight: 42 },
-  { pattern: /\bai horror (?:story|drama|movie|film)\b/i, weight: 42 },
+  { pattern: /\bai horror (?:story|drama|movie|film|short)\b/i, weight: 44 },
   { pattern: /\bai school drama\b/i, weight: 42 },
-  { pattern: /\bai animated drama\b/i, weight: 40 },
+  { pattern: /\bai animated drama\b/i, weight: 42 },
   { pattern: /\bai comedy (?:drama|story|movie|short)\b/i, weight: 42 },
   { pattern: /\bai romantic comedy\b/i, weight: 42 },
-  { pattern: /\bai mystery (?:drama|story|movie|film)\b/i, weight: 42 },
-  { pattern: /\bai thriller (?:drama|story|short film|movie)\b/i, weight: 42 },
-  { pattern: /\bai drama\b/i, weight: 36 },
-  { pattern: /\bai movie\b/i, weight: 32 },
-  { pattern: /\bai stor(?:y|ies)\b/i, weight: 32 },
-  { pattern: /\broblox tagalog stor(?:y|ies)\b/i, weight: 45 },
-  { pattern: /\broblox pinoy (?:drama|stor(?:y|ies))\b/i, weight: 45 },
-  { pattern: /\broblox filipino stor(?:y|ies)\b/i, weight: 42 },
-  { pattern: /\broblox ai stor(?:y|ies)\b/i, weight: 45 },
+  { pattern: /\bai mystery (?:drama|story|movie|film|short)\b/i, weight: 44 },
+  { pattern: /\bai (?:crime )?thriller (?:drama|story|short film|movie)?\b/i, weight: 44 },
+  { pattern: /\bai sci[- ]?fi (?:thriller|short film|drama)\b/i, weight: 44 },
+  { pattern: /\bai short films?\b/i, weight: 40 },
+  { pattern: /\bai drama\b/i, weight: 38 },
+  { pattern: /\bai movie\b/i, weight: 34 },
+  { pattern: /\bai stor(?:y|ies)\b/i, weight: 34 },
+  { pattern: /#(?:aidrama|aistory|shortdrama|minidrama|animateddrama|ceodrama)\b/i, weight: 36 },
+  { pattern: /\bpinoy ai drama\b/i, weight: 42 },
+  { pattern: /\btagalog ai drama\b/i, weight: 42 },
+  { pattern: /\broblox (?:tagalog|pinoy|ai) stor(?:y|ies)\b/i, weight: 42 },
 ];
 
 // Concrete AI-generation evidence (used strictly before marking aiVerified=true)
@@ -150,25 +161,42 @@ const AI_EVIDENCE_PATTERNS: RegExp[] = [
   /\bai drama\b/i,
   /\bai movie\b/i,
   /\bai film\b/i,
-  /\bai short film\b/i,
-  /\bai short movie\b/i,
+  /\bai short films?\b/i,
+  /\bai short movies?\b/i,
+  /\bai short drama\b/i,
   /\bai mini movie\b/i,
   /\bai stor(?:y|ies)\b/i,
   /\bai animated\b/i,
   /\bai animation\b/i,
-  /\bai tagalog\b/i,
-  /\btagalog ai\b/i,
-  /\bpinoy ai\b/i,
-  /\bfilipino ai\b/i,
+  /\bai\.?\s*lovestories\b/i,
+  /\bai romance\b/i,
+  /\bai crime\b/i,
+  /\bai thriller\b/i,
+  /\bai sci[- ]?fi\b/i,
+  /\bai fantasy\b/i,
+  /\bai mafia\b/i,
+  /\bai billionaire\b/i,
+  /\bai horror\b/i,
+  /\bai revenge\b/i,
+  /\bhero ai\b/i,
+  /\bsecretdrama ai\b/i,
+  /\blivefable ai\b/i,
+  /\bcinedream\b/i,
+  /\byoyo ai\b/i,
   /\b(?:made|created|generated)\s+(?:with|using|by)\s+ai\b/i,
   /\b(?:sora|kling|runway|hailuo|veo\s?2?|veo\s?3|luma dream|minimax|pika)\b/i,
-  /#ai(?:drama|story|stories|movie|film|short|horror|romance|revenge|tagalog|pinoy)?\b/i,
+  /#ai\b/i,
+  /#ai(?:drama|story|stories|movie|film|films|short|shorts|horror|romance|revenge|tagalog|pinoy|animateddrama)\b/i,
+  /#animateddrama\b/i,
   /\bai\s+(?:tales|cinema|series|episode|horror|romance|revenge|family|school)\b/i,
 ];
 
 // Narrative drama/story signals (blocks generic AI visuals/pet clips)
 const STORY_DRAMA_PATTERNS: RegExp[] = [
   /\bdrama\b/i,
+  /\bshort drama\b/i,
+  /\bmini drama\b/i,
+  /\bmicro drama\b/i,
   /\bstor(?:y|ies)\b/i,
   /\bkwento\b/i,
   /\bkuwento\b/i,
@@ -180,63 +208,62 @@ const STORY_DRAMA_PATTERNS: RegExp[] = [
   /\bpart\s*\d+\b/i,
   /\bepisode\s*\d+\b/i,
   /\bep\.?\s*\d+\b/i,
-  /\bkabanata\s*\d+\b/i,
   /\bseries\b/i,
   /\brevenge\b/i,
   /\bbetray(?:al|ed)\b/i,
+  /\bcomeback\b/i,
   /\bkarma\b/i,
-  /\bganti\b/i,
   /\blove story\b/i,
   /\bromance\b/i,
-  /\bnainlove\b/i,
-  /\bpag[- ]?ibig\b/i,
+  /\bcontract marriage\b/i,
+  /\bcontract husband\b/i,
+  /\bwerewolf\b/i,
+  /\balpha\b/i,
+  /\bwolf\b/i,
+  /\bmafia\b/i,
+  /\bheir(?:ess)?\b/i,
+  /\breborn\b/i,
+  /\brebirth\b/i,
+  /\babandoned\b/i,
+  /\bdivorce\b/i,
+  /\bmistress\b/i,
+  /\baltar\b/i,
+  /\btycoon\b/i,
+  /\bblack card\b/i,
+  /\bex[- ](?:husband|wife)\b/i,
+  /\bstepmother\b/i,
+  /\btriplets\b/i,
+  /\bqueen\b/i,
+  /\bbride\b/i,
+  /\bmarried\b/i,
   /\bhusband\b/i,
   /\bwife\b/i,
-  /\basawa\b/i,
   /\bfamily\b/i,
-  /\bpamilya\b/i,
-  /\bnanay\b/i,
-  /\btatay\b/i,
-  /\bmagulang\b/i,
-  /\bina\b/i,
-  /\bama\b/i,
   /\bschool\b/i,
   /\bhigh school\b/i,
-  /\bestudyante\b/i,
   /\bbully\b/i,
-  /\bpaaralan\b/i,
   /\bclassmate\b/i,
   /\bhorror\b/i,
-  /\baswang\b/i,
-  /\bmulto\b/i,
   /\bghost\b/i,
   /\bhaunted\b/i,
-  /\bkatatakutan\b/i,
-  /\btakot\b/i,
+  /\bscary\b/i,
+  /\bwitching\b/i,
   /\bbillionaire\b/i,
-  /\bbilyonaryo\b/i,
-  /\bpulubi\b/i,
-  /\bmah?irap\b/i,
-  /\bmayaman\b/i,
-  /\bofw\b/i,
-  /\btindera\b/i,
-  /\bhacker\b/i,
-  /\bdoktora\b/i,
+  /\bmillionaire\b/i,
   /\bceo\b/i,
   /\bcomedy drama\b/i,
   /\bromantic comedy\b/i,
   /\bromcom\b/i,
-  /\bkomedya\b/i,
-  /\bfunny ai stor(?:y|ies)\b/i,
   /\bmystery\b/i,
-  /\bmisteryo\b/i,
   /\bthriller\b/i,
+  /\bcrime\b/i,
+  /\bsci[- ]?fi\b/i,
   /\bdetective\b/i,
   /\bsuspense\b/i,
-  /\blihim\b/i,
   /\bsecret\b/i,
   /\bmissing\b/i,
-  /\bcrime story\b/i,
+  /\bpinoy\b/i,
+  /\btagalog\b/i,
 ];
 
 // Disallowed YouTube categoryIds (Music, Pets, Sports, Travel, Howto, Education, Science & Tech)
@@ -277,27 +304,27 @@ export function extractEpisodeInfo(title: string, channelTitle = ''): {
 
 function deriveLabel(categorySlug: string, aiVerified: boolean, isRoblox: boolean): string {
   if (isRoblox && !aiVerified) return 'Roblox Drama';
-  if (!aiVerified) return 'Story Drama';
+  if (!aiVerified) return 'Drama';
   switch (categorySlug) {
-    case 'pinoy-drama':
-      return 'Pinoy Drama';
+    case 'billionaire':
+      return 'Billionaire';
     case 'romance':
     case 'ai-romance':
       return 'Romance';
     case 'revenge':
     case 'ai-revenge':
       return 'Revenge';
-    case 'comedy':
-      return 'Comedy';
+    case 'fantasy':
+      return 'Fantasy';
+    case 'mafia':
+      return 'Mafia';
     case 'horror':
     case 'ai-horror':
       return 'Horror';
     case 'mystery':
-      return 'Mystery';
-    case 'roblox-drama':
-      return 'Roblox Drama';
+      return 'Thriller';
     case 'ai-mini-movies':
-      return 'AI Mini Movie';
+      return 'Movie';
     case 'shorts':
       return 'Short Drama';
     default:
@@ -332,7 +359,35 @@ export function evaluateVideoRelevance(
     };
   }
 
-  // 2. Hard negative disqualifiers in title, tags, or channel (or unambiguous phrase in desc)
+  // 1b. Reject hashtag-soup titles with fewer than 6 readable characters
+  const readableTitle = titleText.replace(/#\S+/g, '').replace(/[^a-zA-Z0-9]/g, '');
+  if (readableTitle.length < 6) {
+    return {
+      accepted: false,
+      score: 0,
+      aiVerified: false,
+      aiLabel: 'Excluded',
+      reason: 'hashtag_only_title',
+      episodeNumber,
+      seriesKey,
+    };
+  }
+
+  // 1c. Keep default global feed aligned to PineDrama AI short dramas (allow Tagalog only when explicitly queried)
+  const explicitRegionalQuery = /(?:pinoy|tagalog|filipino|pilipino)/i.test(context.userQuery || '');
+  if (!explicitRegionalQuery && TAGALOG_REGIONAL_PATTERN.test(primaryCorpus)) {
+    return {
+      accepted: false,
+      score: 0,
+      aiVerified: false,
+      aiLabel: 'Excluded',
+      reason: 'non_pinedrama_regional_language',
+      episodeNumber,
+      seriesKey,
+    };
+  }
+
+  // 2. Hard negative disqualifiers in title, tags, or channel
   for (const neg of HARD_NEGATIVE_PATTERNS) {
     if (neg.test(primaryCorpus)) {
       return {
@@ -396,9 +451,7 @@ export function evaluateVideoRelevance(
     AI_EVIDENCE_PATTERNS.some((re) => re.test(fullCorpus)) ||
     /\b(?:ai|a\.i\.)\b/i.test(channelText);
   const hasStoryDrama = STORY_DRAMA_PATTERNS.some((re) => re.test(fullCorpus));
-  const hasTagalogPinoy = /\b(?:pinoy|tagalog|filipino|pilipino|kwento|kuwento|aswang|multo|nanay|tatay|asawa|pulubi|ofw)\b/i.test(
-    fullCorpus
-  );
+  const hasTagalogPinoy = TAGALOG_REGIONAL_PATTERN.test(fullCorpus);
 
   // Strict stock provider guard: Pexels/Pixabay MUST explicitly prove AI-generated AND drama/story narrative
   if (candidate.provider === 'pexels' || candidate.provider === 'pixabay') {
@@ -418,19 +471,6 @@ export function evaluateVideoRelevance(
     }
   }
 
-  // Keep Roblox Story Drama strictly Roblox-focused (never leak unrelated non-Roblox videos)
-  if (context.categorySlug === 'roblox-drama' && !isRobloxMatch) {
-    return {
-      accepted: false,
-      score: 0,
-      aiVerified: false,
-      aiLabel: 'Excluded',
-      reason: 'missing_roblox_signal',
-      episodeNumber,
-      seriesKey,
-    };
-  }
-
   // Reject Roblox gameplay without narrative story/drama context
   if (isRobloxMatch && !hasStoryDrama) {
     return {
@@ -444,12 +484,8 @@ export function evaluateVideoRelevance(
     };
   }
 
-  // Require BOTH AI evidence AND story/drama narrative — EXCEPT Roblox Tagalog story dramas (never falsely marked aiVerified)
   const allowRobloxStory =
-    (context.categorySlug === 'roblox-drama' || isRobloxMatch) &&
-    isRobloxMatch &&
-    hasStoryDrama &&
-    hasTagalogPinoy;
+    explicitRegionalQuery && isRobloxMatch && hasStoryDrama && hasTagalogPinoy;
 
   if (!hasStoryDrama) {
     return {
@@ -488,22 +524,25 @@ export function evaluateVideoRelevance(
 
   if (hasAiEvidence) score += 26;
   if (hasStoryDrama) score += 22;
-  if (hasTagalogPinoy) score += 12;
   if (episodeNumber !== null) score += 8;
-  if (/\b(?:ai drama|ai stories|ai story|pinoy ai|tagalog ai|ai movies?|ai cinema)\b/i.test(channelText)) {
+  if (/\b(?:ai drama|ai stories|ai story|ai movies?|ai cinema|ai short films|hero ai|secretdrama ai)\b/i.test(channelText)) {
     score += 14;
   }
 
   // Category-specific coherence boost
-  if ((context.categorySlug === 'romance' || context.categorySlug === 'ai-romance') && /\b(?:love|romance|nainlove|pag[- ]?ibig|crush|heart|wife|husband|bride)\b/i.test(fullCorpus)) {
+  if (context.categorySlug === 'billionaire' && /\b(?:billionaire|ceo|tycoon|contract marriage|contract husband|black card|heiress|rich)\b/i.test(fullCorpus)) {
+    score += 14;
+  } else if ((context.categorySlug === 'romance' || context.categorySlug === 'ai-romance') && /\b(?:love|romance|crush|heart|wife|husband|bride|marriage)\b/i.test(fullCorpus)) {
     score += 12;
-  } else if ((context.categorySlug === 'revenge' || context.categorySlug === 'ai-revenge') && /\b(?:revenge|karma|betray|ganti|cheater|destroy|humiliat|regret|scorn)\b/i.test(fullCorpus)) {
+  } else if ((context.categorySlug === 'revenge' || context.categorySlug === 'ai-revenge') && /\b(?:revenge|karma|betray|cheater|comeback|destroy|humiliat|regret|scorn|divorce)\b/i.test(fullCorpus)) {
     score += 12;
-  } else if (context.categorySlug === 'comedy' && /\b(?:comedy|romantic comedy|romcom|komedya|funny|laugh|kilig|selos)\b/i.test(fullCorpus)) {
+  } else if (context.categorySlug === 'fantasy' && /\b(?:werewolf|alpha|wolf|pack|dragon|fantasy|magic|mate|luna)\b/i.test(fullCorpus)) {
+    score += 14;
+  } else if (context.categorySlug === 'mafia' && /\b(?:mafia|don|boss|cartel|mob|dangerous man|underworld)\b/i.test(fullCorpus)) {
+    score += 14;
+  } else if ((context.categorySlug === 'horror' || context.categorySlug === 'ai-horror') && /\b(?:horror|ghost|haunted|scary|demon|curse|paranormal|witching|creep)\b/i.test(fullCorpus)) {
     score += 12;
-  } else if ((context.categorySlug === 'horror' || context.categorySlug === 'ai-horror') && /\b(?:horror|aswang|multo|ghost|haunted|scary|demon|curse|paranormal|katatakutan|creep)\b/i.test(fullCorpus)) {
-    score += 12;
-  } else if (context.categorySlug === 'mystery' && /\b(?:mystery|misteryo|thriller|detective|suspense|secret|lihim|missing|crime|twist)\b/i.test(fullCorpus)) {
+  } else if (context.categorySlug === 'mystery' && /\b(?:mystery|thriller|detective|suspense|secret|missing|crime|twist|sci[- ]?fi)\b/i.test(fullCorpus)) {
     score += 12;
   } else if (context.categorySlug === 'ai-mini-movies' && (candidate.durationSeconds >= 240 || /\b(?:full movie|short movie|short film|mini movie)\b/i.test(fullCorpus))) {
     score += 12;

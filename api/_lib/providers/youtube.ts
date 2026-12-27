@@ -161,6 +161,7 @@ export interface YouTubeFetchOptions {
   order?: 'relevance' | 'date' | 'viewCount';
   videoDuration?: 'any' | 'short' | 'medium' | 'long';
   regionCode?: string;
+  relevanceLanguage?: string;
   safeSearch?: 'none' | 'moderate' | 'strict';
   isShorts?: boolean;
   pageToken?: string;
@@ -204,6 +205,9 @@ export async function searchYouTubeCandidates(
   }
   if (options.regionCode && options.regionCode.length === 2) {
     searchParams.set('regionCode', options.regionCode.toUpperCase());
+  }
+  if (options.relevanceLanguage) {
+    searchParams.set('relevanceLanguage', options.relevanceLanguage);
   }
   if (options.pageToken) {
     searchParams.set('pageToken', options.pageToken);

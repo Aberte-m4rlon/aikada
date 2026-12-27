@@ -77,9 +77,9 @@ export function AdminSettingsView({
   const [featured, setFeatured] = useState<FeaturedRecord[]>([]);
   const [settings, setSettings] = useState<AppSettings>({
     site_name: 'AIKADA',
-    tagline: 'AI Stories. Endless Entertainment.',
+    tagline: 'AI Short Dramas',
     cache_ttl_hours: 6,
-    region_code: 'PH',
+    region_code: 'US',
     safe_search: 'moderate',
     max_results_per_category: 12,
     featured_mode: 'auto_plus_pinned',
@@ -417,19 +417,10 @@ export function AdminSettingsView({
 
   return (
     <div className="space-y-6 max-w-6xl">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="flex items-center gap-2.5 font-display font-extrabold text-2xl sm:text-3xl text-white">
-            <ShieldCheck className="w-7 h-7 text-[#FE2C55]" aria-hidden="true" />
-            Admin Dashboard
-          </h1>
-          <p className="mt-1 text-xs sm:text-sm text-zinc-400">
-            Manage discovered AI dramas, categories, users, content verification, and API health.{' '}
-            <strong className="text-zinc-200">Zero video hosting or uploads.</strong>
-          </p>
-        </div>
-        <span className="w-fit inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-[11px] font-bold text-emerald-300">
-          <Youtube className="w-3.5 h-3.5" /> Official API Discovery Only
+      <div className="flex items-center justify-between gap-4">
+        <h1 className="font-display font-extrabold text-2xl text-white">Admin</h1>
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/15 text-[11px] font-bold text-emerald-300">
+          <Youtube className="w-3.5 h-3.5" /> API Only
         </span>
       </div>
 

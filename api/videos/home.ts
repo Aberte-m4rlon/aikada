@@ -68,6 +68,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         categoryName: cat.name,
         order: cat.slug === 'trending-dramas' ? 'viewCount' : 'relevance',
         regionCode: settings.region_code,
+        relevanceLanguage: 'en',
         safeSearch: settings.safe_search,
         maxResults: 24,
         forceRefresh,
@@ -109,6 +110,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       videoDuration: 'short',
       isShorts: true,
       regionCode: settings.region_code,
+      relevanceLanguage: 'en',
       safeSearch: settings.safe_search,
       maxResults: 24,
       forceRefresh,
@@ -129,10 +131,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }));
 
   const trendingSec = enrichedSections.find((s) => s.category.slug === 'trending-dramas');
-  const pinoySec = enrichedSections.find((s) => s.category.slug === 'pinoy-drama');
+  const billionaireSec = enrichedSections.find((s) => s.category.slug === 'billionaire');
   const revengeSec = enrichedSections.find((s) => s.category.slug === 'revenge');
   const romanceSec = enrichedSections.find((s) => s.category.slug === 'romance');
-  const mysterySec = enrichedSections.find((s) => s.category.slug === 'mystery');
+  const fantasySec = enrichedSections.find((s) => s.category.slug === 'fantasy');
+  const mafiaSec = enrichedSections.find((s) => s.category.slug === 'mafia');
   const miniMoviesSec = enrichedSections.find((s) => s.category.slug === 'ai-mini-movies');
 
   const trending = trendingSec?.videos?.length
@@ -187,26 +190,26 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     .filter((rec) => rec.video_data && rec.video_data.id)
     .map((rec) => ({
       ...rec.video_data,
-      badgeText: rec.badge_text || 'Featured Drama',
+      badgeText: rec.badge_text || 'Featured',
     }));
 
   const pickHero = (arr: VideoItem[] = [], idx = 0) =>
     arr.filter((v) => v.orientation !== 'vertical')[idx] || arr[idx];
 
   const autoHeroPool: VideoItem[] = [];
-  const h1 = pickHero(pinoySec?.videos, 0);
-  const h2 = pickHero(trending, 0);
-  const h3 = pickHero(revengeSec?.videos, 0);
-  const h4 = pickHero(romanceSec?.videos, 0);
-  const h5 = pickHero(mysterySec?.videos, 0);
+  const h1 = pickHero(billionaireSec?.videos, 0);
+  const h2 = pickHero(revengeSec?.videos, 0);
+  const h3 = pickHero(romanceSec?.videos, 0);
+  const h4 = pickHero(fantasySec?.videos, 0);
+  const h5 = pickHero(mafiaSec?.videos, 0);
   const h6 = pickHero(miniMovies, 0);
 
-  if (h1) autoHeroPool.push({ ...h1, badgeText: 'Featured Pinoy Drama' });
-  if (h2) autoHeroPool.push({ ...h2, badgeText: 'Trending #1' });
-  if (h3) autoHeroPool.push({ ...h3, badgeText: 'Revenge Drama' });
-  if (h4) autoHeroPool.push({ ...h4, badgeText: 'Romance Premiere' });
-  if (h5) autoHeroPool.push({ ...h5, badgeText: 'Mystery Thriller' });
-  if (h6) autoHeroPool.push({ ...h6, badgeText: 'AI Mini Movie' });
+  if (h1) autoHeroPool.push({ ...h1, badgeText: 'Billionaire' });
+  if (h2) autoHeroPool.push({ ...h2, badgeText: 'Revenge' });
+  if (h3) autoHeroPool.push({ ...h3, badgeText: 'Romance' });
+  if (h4) autoHeroPool.push({ ...h4, badgeText: 'Fantasy' });
+  if (h5) autoHeroPool.push({ ...h5, badgeText: 'Mafia' });
+  if (h6) autoHeroPool.push({ ...h6, badgeText: 'Full Movie' });
 
   let featured: VideoItem[] = [];
   if (settings.featured_mode === 'pinned_only' && pinnedItems.length > 0) {

@@ -36,7 +36,7 @@ const DEFAULT_PREFS: UserPreferences = {
   preferred_categories: [],
   autoplay_next: true,
   prefer_shorts_muted: false,
-  region_code: 'PH',
+  region_code: 'US',
 };
 
 export interface ToastMessage {
@@ -150,8 +150,8 @@ function createInitialWelcomeNotification(): NotificationEntry {
   return {
     id: 'sys-welcome-aikada',
     category: 'system',
-    title: 'Welcome to AIKADA Short Dramas',
-    body: 'Swipe through verified AI-generated dramas, save your watchlist, follow creators, and get notified when new episodes drop.',
+    title: 'Welcome to AIKADA',
+    body: 'Swipe through AI short dramas and save your watchlist.',
     videoData: null,
     isRead: false,
     createdAt: new Date().toISOString(),

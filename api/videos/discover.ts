@@ -61,8 +61,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     rawQuery ||
     matchedCategory?.search_query ||
     (isShorts
-      ? 'Pinoy AI drama shorts OR AI story shorts'
-      : 'Pinoy AI drama OR AI generated drama OR AI short movie');
+      ? '"AI short drama" shorts OR "billionaire AI drama" shorts'
+      : '"AI short drama" OR "billionaire AI drama" OR "AI revenge short drama"');
 
   const result = await discoverUnifiedVideos({
     cacheKey: `discover:${effectiveCategorySlug}:${providerFilter}:${orientation}:${order}:${videoDuration}:${isShorts ? '1' : '0'}:${settings.region_code}:${encodeURIComponent(effectiveQuery.toLowerCase())}`,
@@ -87,17 +87,15 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   let emptyReason: string | undefined;
   if (result.videos.length === 0) {
     if (providerFilter === 'pexels' && !result.providerStatus.pexels.configured) {
-      emptyReason =
-        'Pexels Video API key is not configured yet. Add PEXELS_API_KEY in Vercel environment variables to enable Pexels discovery.';
+      emptyReason = 'Pexels API key not configured yet.';
     } else if (providerFilter === 'pixabay' && !result.providerStatus.pixabay.configured) {
-      emptyReason =
-        'Pixabay Video API key is not configured yet. Add PIXABAY_API_KEY in Vercel environment variables to enable Pixabay discovery.';
+      emptyReason = 'Pixabay API key not configured yet.';
     } else if (result.errorCode === 'QUOTA_EXCEEDED') {
-      emptyReason = 'The selected video provider reached its rate limit. Try again later.';
+      emptyReason = 'Rate limit reached. Try again later.';
     } else if (result.totalFilteredOut > 0) {
-      emptyReason = `No verified AI drama videos matched "${rawQuery || effectiveCategoryName}". ${result.totalFilteredOut} unrelated or unverified result(s) were filtered out to keep AIKADA strictly focused on AI dramas.`;
+      emptyReason = `No AI short dramas matched "${rawQuery || effectiveCategoryName}".`;
     } else {
-      emptyReason = `No verified AI drama videos matched "${rawQuery || effectiveCategoryName}". Try searching terms like "Pinoy AI drama", "AI revenge story", or "AI horror drama".`;
+      emptyReason = `Try "billionaire AI drama", "AI revenge short drama", or "werewolf AI drama".`;
     }
   }
 

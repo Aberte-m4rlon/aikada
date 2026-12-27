@@ -1,12 +1,10 @@
 import { useId, useState, type FormEvent } from 'react';
 import {
   AlertCircle,
-  ArrowLeft,
   CheckCircle2,
   Eye,
   EyeOff,
   Loader2,
-  Mail,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import type { AuthMode } from '../types';
@@ -34,9 +32,7 @@ export function AuthForm({
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [displayName, setDisplayName] = useState('');
-  const [username, setUsername] = useState('');
   const [showPass, setShowPass] = useState(false);
-  const [showConfirm, setShowConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
@@ -53,7 +49,7 @@ export function AuthForm({
     setInfo(null);
 
     if (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-      setError('Enter a valid email address.');
+      setError('Enter a valid email.');
       return;
     }
 
@@ -62,7 +58,7 @@ export function AuthForm({
       const res = await resetPassword(email.trim());
       setBusy(false);
       if (res.error) setError(res.error);
-      else setInfo('Password reset link sent. Please check your inbox.');
+      else setInfo('Reset link sent to your email.');
       return;
     }
 
@@ -73,7 +69,7 @@ export function AuthForm({
 
     if (mode === 'signup') {
       if (!displayName.trim()) {
-        setError('Please enter your display name.');
+        setError('Enter your name.');
         return;
       }
       if (password !== confirmPassword) {
@@ -89,18 +85,10 @@ export function AuthForm({
         if (res.error) setError(res.error);
         else onSuccess?.();
       } else {
-        const res = await signUp(
-          email.trim(),
-          password,
-          displayName.trim(),
-          username.trim()
-        );
+        const res = await signUp(email.trim(), password, displayName.trim());
         if (res.error) setError(res.error);
-        else if (res.needsConfirmation) {
-          setInfo('Account created! Check your email inbox to confirm your account before signing in.');
-        } else {
-          onSuccess?.();
-        }
+        else if (res.needsConfirmation) setInfo('Check your email to confirm your account.');
+        else onSuccess?.();
       }
     } finally {
       setBusy(false);
@@ -109,64 +97,19 @@ export function AuthForm({
 
   return (
     <div className="space-y-5">
-      <div className="text-center space-y-2">
-        <div className="flex justify-center">
-          <BrandLogo />
-        </div>
-        <h1 className="font-display font-extrabold text-xl sm:text-2xl text-white">
-          {mode === 'signin'
-            ? 'Welcome back'
-            : mode === 'signup'
-              ? 'Create your AIKADA account'
-              : 'Reset your password'}
+      <div className="flex flex-col items-center gap-3 text-center">
+        <BrandLogo />
+        <h1 className="font-display font-extrabold text-xl text-white">
+          {mode === 'signin' ? 'Log in' : mode === 'signup' ? 'Sign up' : 'Reset password'}
         </h1>
-        <p className="text-xs sm:text-sm text-zinc-400">
-          {mode === 'signin'
-            ? 'Sign in to sync saved dramas, watch history, likes & follows.'
-            : mode === 'signup'
-              ? 'Build your personal AI short-drama watchlist across devices.'
-              : 'Enter your account email and we will send a recovery link.'}
-        </p>
       </div>
-
-      {/* Mode Switch Tabs */}
-      {mode !== 'forgot' && (
-        <div
-          role="tablist"
-          aria-label="Authentication mode"
-          className="grid grid-cols-2 p-1 rounded-full bg-[#0B0B0E] border border-white/[0.08]"
-        >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={mode === 'signin'}
-            onClick={() => switchMode('signin')}
-            className={`py-2 rounded-full text-xs font-bold transition cursor-pointer ${
-              mode === 'signin' ? 'brand-gradient text-white' : 'text-zinc-400 hover:text-white'
-            }`}
-          >
-            Log In
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={mode === 'signup'}
-            onClick={() => switchMode('signup')}
-            className={`py-2 rounded-full text-xs font-bold transition cursor-pointer ${
-              mode === 'signup' ? 'brand-gradient text-white' : 'text-zinc-400 hover:text-white'
-            }`}
-          >
-            Sign Up
-          </button>
-        </div>
-      )}
 
       {error && (
         <div
           role="alert"
-          className="flex items-start gap-2 rounded-xl bg-[#FE2C55]/15 border border-[#FE2C55]/45 p-3 text-xs text-[#FF99AC]"
+          className="flex items-center gap-2 rounded-xl bg-[#FE2C55]/15 border border-[#FE2C55]/40 p-3 text-xs text-[#FF99AC]"
         >
-          <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-[#FE2C55]" />
+          <AlertCircle className="w-4 h-4 shrink-0 text-[#FE2C55]" />
           <span>{error}</span>
         </div>
       )}
@@ -174,55 +117,36 @@ export function AuthForm({
       {info && (
         <div
           role="status"
-          className="flex items-start gap-2 rounded-xl bg-emerald-500/15 border border-emerald-400/35 p-3 text-xs text-emerald-200"
+          className="flex items-center gap-2 rounded-xl bg-emerald-500/15 border border-emerald-400/35 p-3 text-xs text-emerald-200"
         >
-          <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-emerald-400" />
+          <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-400" />
           <span>{info}</span>
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="space-y-3.5" noValidate>
+      <form onSubmit={handleSubmit} className="space-y-3" noValidate>
         {mode === 'signup' && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="field-group">
-              <label htmlFor={`${baseId}-name`} className="block text-xs font-semibold text-zinc-300 mb-1">
-                Display Name
-              </label>
-              <input
-                id={`${baseId}-name`}
-                type="text"
-                required
-                value={displayName}
-                onChange={(e) => setDisplayName(e.target.value)}
-                placeholder="e.g. Carlo Santos"
-                autoComplete="name"
-                className="w-full h-11 px-3.5 rounded-xl bg-[#1D1D24] border border-white/10 text-sm text-white placeholder:text-zinc-500"
-              />
-              <span className="form-error-msg">Display name is required.</span>
-            </div>
-
-            <div className="field-group">
-              <label htmlFor={`${baseId}-handle`} className="block text-xs font-semibold text-zinc-300 mb-1">
-                Username (optional)
-              </label>
-              <input
-                id={`${baseId}-handle`}
-                type="text"
-                pattern="[a-zA-Z0-9._-]{2,32}"
-                value={username}
-                onChange={(e) => setUsername(e.target.value.replace(/^@/, ''))}
-                placeholder="e.g. carlo_ai"
-                autoComplete="username"
-                className="w-full h-11 px-3.5 rounded-xl bg-[#1D1D24] border border-white/10 text-sm text-white placeholder:text-zinc-500"
-              />
-              <span className="form-error-msg">Use 2–32 letters, numbers, ., _, or -.</span>
-            </div>
+          <div className="field-group">
+            <label htmlFor={`${baseId}-name`} className="visually-hidden">
+              Name
+            </label>
+            <input
+              id={`${baseId}-name`}
+              type="text"
+              required
+              value={displayName}
+              onChange={(e) => setDisplayName(e.target.value)}
+              placeholder="Name"
+              autoComplete="name"
+              className="w-full h-11 px-4 rounded-xl bg-[#1D1D24] border border-white/10 text-sm text-white placeholder:text-zinc-500"
+            />
+            <span className="form-error-msg">Name is required.</span>
           </div>
         )}
 
         <div className="field-group">
-          <label htmlFor={`${baseId}-email`} className="block text-xs font-semibold text-zinc-300 mb-1">
-            Email Address
+          <label htmlFor={`${baseId}-email`} className="visually-hidden">
+            Email
           </label>
           <input
             id={`${baseId}-email`}
@@ -230,47 +154,29 @@ export function AuthForm({
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            placeholder="you@example.com"
+            placeholder="Email"
             autoComplete="email"
-            className="w-full h-11 px-3.5 rounded-xl bg-[#1D1D24] border border-white/10 text-sm text-white placeholder:text-zinc-500"
+            className="w-full h-11 px-4 rounded-xl bg-[#1D1D24] border border-white/10 text-sm text-white placeholder:text-zinc-500"
           />
-          <span className="form-error-msg">Enter a valid email address.</span>
+          <span className="form-error-msg">Enter a valid email.</span>
         </div>
 
         {mode !== 'forgot' && (
           <div className="field-group">
-            <div className="flex items-center justify-between gap-2 mb-1">
-              <label htmlFor={`${baseId}-password`} className="text-xs font-semibold text-zinc-300">
-                Password
-              </label>
-              {mode === 'signin' && (
-                <button
-                  type="button"
-                  onClick={() => switchMode('forgot')}
-                  className="text-[11px] font-semibold text-[#FF6B85] hover:underline cursor-pointer"
-                >
-                  Forgot password?
-                </button>
-              )}
-            </div>
-            {/* Hint placed above input per Modern Web Guidance */}
-            {mode === 'signup' && (
-              <p id={`${baseId}-pw-hint`} className="text-[11px] text-zinc-400 mb-1.5">
-                Use at least 6 characters for your password.
-              </p>
-            )}
+            <label htmlFor={`${baseId}-password`} className="visually-hidden">
+              Password
+            </label>
             <div className="relative">
               <input
                 id={`${baseId}-password`}
                 type={showPass ? 'text' : 'password'}
                 required
                 minLength={6}
-                aria-describedby={mode === 'signup' ? `${baseId}-pw-hint` : undefined}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
+                placeholder="Password"
                 autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
-                className="w-full h-11 pl-3.5 pr-11 rounded-xl bg-[#1D1D24] border border-white/10 text-sm text-white placeholder:text-zinc-500"
+                className="w-full h-11 pl-4 pr-11 rounded-xl bg-[#1D1D24] border border-white/10 text-sm text-white placeholder:text-zinc-500"
               />
               <button
                 type="button"
@@ -281,76 +187,77 @@ export function AuthForm({
                 {showPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
             </div>
-            <span className="form-error-msg">Password must be at least 6 characters.</span>
+            <span className="form-error-msg">Minimum 6 characters.</span>
           </div>
         )}
 
         {mode === 'signup' && (
           <div className="field-group">
-            <label htmlFor={`${baseId}-confirm`} className="block text-xs font-semibold text-zinc-300 mb-1">
-              Confirm Password
+            <label htmlFor={`${baseId}-confirm`} className="visually-hidden">
+              Confirm password
             </label>
-            <div className="relative">
-              <input
-                id={`${baseId}-confirm`}
-                type={showConfirm ? 'text' : 'password'}
-                required
-                minLength={6}
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                placeholder="Re-enter password"
-                autoComplete="new-password"
-                className="w-full h-11 pl-3.5 pr-11 rounded-xl bg-[#1D1D24] border border-white/10 text-sm text-white placeholder:text-zinc-500"
-              />
-              <button
-                type="button"
-                onClick={() => setShowConfirm((v) => !v)}
-                aria-label={showConfirm ? 'Hide confirm password' : 'Show confirm password'}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 text-zinc-400 hover:text-white cursor-pointer"
-              >
-                {showConfirm ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-              </button>
-            </div>
-            <span className="form-error-msg">Please confirm your password.</span>
+            <input
+              id={`${baseId}-confirm`}
+              type={showPass ? 'text' : 'password'}
+              required
+              minLength={6}
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              placeholder="Confirm password"
+              autoComplete="new-password"
+              className="w-full h-11 px-4 rounded-xl bg-[#1D1D24] border border-white/10 text-sm text-white placeholder:text-zinc-500"
+            />
+            <span className="form-error-msg">Confirm your password.</span>
           </div>
         )}
 
         <button
           type="submit"
           disabled={busy}
-          className="w-full h-11 rounded-full brand-gradient text-white text-sm font-extrabold brand-glow hover:brightness-110 transition disabled:opacity-55 flex items-center justify-center gap-2 cursor-pointer"
+          className="w-full h-11 rounded-full bg-[#FE2C55] hover:bg-[#FF3F66] text-white text-sm font-bold disabled:opacity-55 flex items-center justify-center gap-2 cursor-pointer"
         >
           {busy && <Loader2 className="w-4 h-4 animate-spin" />}
-          {mode === 'signin' ? (
-            'Log In'
-          ) : mode === 'signup' ? (
-            'Create Account'
-          ) : (
-            <>
-              <Mail className="w-4 h-4" /> Send Reset Link
-            </>
-          )}
+          {mode === 'signin' ? 'Log in' : mode === 'signup' ? 'Sign up' : 'Send link'}
         </button>
       </form>
 
-      {mode === 'forgot' && (
-        <button
-          type="button"
-          onClick={() => switchMode('signin')}
-          className="w-full py-2 text-xs font-bold text-zinc-300 hover:text-white inline-flex items-center justify-center gap-1.5 cursor-pointer"
-        >
-          <ArrowLeft className="w-3.5 h-3.5" /> Back to Log In
-        </button>
-      )}
+      <div className="flex flex-wrap items-center justify-center gap-4 text-xs text-zinc-400">
+        {mode === 'signin' ? (
+          <>
+            <button
+              type="button"
+              onClick={() => switchMode('forgot')}
+              className="hover:text-white cursor-pointer"
+            >
+              Forgot password?
+            </button>
+            <button
+              type="button"
+              onClick={() => switchMode('signup')}
+              className="font-bold text-[#FE2C55] hover:underline cursor-pointer"
+            >
+              Sign up
+            </button>
+          </>
+        ) : (
+          <button
+            type="button"
+            onClick={() => switchMode('signin')}
+            className="font-bold text-[#FE2C55] hover:underline cursor-pointer"
+          >
+            Back to Log in
+          </button>
+        )}
+      </div>
 
       {onGuestContinue && !embedded && (
-        <div className="pt-2 border-t border-white/[0.08] text-center">
+        <div className="pt-2 text-center">
           <button
             type="button"
             onClick={onGuestContinue}
-            className="text-xs font-semibold text-zinc-400 hover:text-white cursor-pointer"
+            className="text-xs text-zinc-500 hover:text-zinc-200 cursor-pointer"
           >
-            Continue browsing as Guest →
+            Continue as guest
           </button>
         </div>
       )}
@@ -365,10 +272,9 @@ interface AuthViewProps {
 
 export function AuthView({ onSuccess, onGuestContinue }: AuthViewProps) {
   const { authMode, setAuthMode } = useApp();
-
   return (
-    <div className="min-h-dvh w-full bg-[#0B0B0E] pine-ambient flex items-center justify-center p-4 sm:p-6">
-      <div className="w-full max-w-md rounded-3xl bg-[#141419] border border-white/[0.09] p-6 sm:p-8 shadow-2xl">
+    <div className="min-h-dvh w-full bg-[#0B0B0E] flex items-center justify-center p-4">
+      <div className="w-full max-w-sm rounded-3xl bg-[#141419] border border-white/[0.08] p-6 sm:p-7 shadow-2xl">
         <AuthForm
           mode={authMode}
           onModeChange={setAuthMode}

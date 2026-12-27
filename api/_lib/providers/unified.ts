@@ -77,6 +77,7 @@ export interface UnifiedSearchOptions {
   order?: 'relevance' | 'date' | 'viewCount';
   videoDuration?: 'any' | 'short' | 'medium' | 'long';
   regionCode?: string;
+  relevanceLanguage?: string;
   safeSearch?: 'none' | 'moderate' | 'strict';
   isShorts?: boolean;
   page?: number;
@@ -150,7 +151,7 @@ export async function discoverUnifiedVideos(
   const page = Math.max(1, options.page || 1);
   const nowMs = Date.now();
   const normalizedQuery = normalizeSearchQuery(options.query);
-  const cacheKey = `v2:${options.cacheKey}:p${page}:${options.pageToken || '0'}`;
+  const cacheKey = `v3:${options.cacheKey}:p${page}:${options.pageToken || '0'}`;
 
   // 1. Check in-memory warm cache
   const mem = memoryCache.get(cacheKey);
@@ -224,6 +225,11 @@ export async function discoverUnifiedVideos(
     .trim()
     .slice(0, 80);
 
+  const explicitLangQuery = /\b(?:pinoy|tagalog|filipino|spanish|korean|chinese|japanese)\b/i.test(
+    options.userQuery || ''
+  );
+  const effectiveLang = explicitLangQuery ? undefined : options.relevanceLanguage ?? 'en';
+
   const [ytSettled, pexelsSettled, pixabaySettled] = await Promise.allSettled([
     wantYt
       ? searchYouTubeCandidates({
@@ -232,6 +238,7 @@ export async function discoverUnifiedVideos(
           order: options.order || 'relevance',
           videoDuration: options.videoDuration || 'any',
           regionCode: options.regionCode,
+          relevanceLanguage: effectiveLang,
           safeSearch: options.safeSearch,
           isShorts: options.isShorts,
           pageToken: options.pageToken,
