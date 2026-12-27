@@ -49,6 +49,8 @@ export function VideoPlayer({
 }: VideoPlayerProps) {
   const provider = video.provider || 'peertube';
   const htmlVideoRef = useRef<HTMLVideoElement>(null);
+  const triedMp4Ref = useRef(false);
+  const fallbackMp4FnRef = useRef<(() => boolean) | null>(null);
   const [pct, setPct] = useState(0);
   const [mediaFailed, setMediaFailed] = useState(false);
 
@@ -62,6 +64,7 @@ export function VideoPlayer({
   useEffect(() => {
     setMediaFailed(false);
     setPct(0);
+    triedMp4Ref.current = false;
   }, [video.id, video.hlsUrl, video.videoUrl]);
 
   // Emit non-interactive playback state for embedded Odysee / PeerTube iframe players
@@ -107,7 +110,6 @@ export function VideoPlayer({
     playerControlOut?.(control);
 
     let destroyed = false;
-    let triedMp4Fallback = false;
     let hlsInstance: { destroy: () => void } | null = null;
 
     const applyStartSeek = () => {
@@ -125,12 +127,13 @@ export function VideoPlayer({
 
     const playDirectMp4 = () => {
       if (!directSrc || destroyed) return false;
-      triedMp4Fallback = true;
+      triedMp4Ref.current = true;
       el.src = directSrc;
       el.addEventListener('loadedmetadata', applyStartSeek, { once: true });
       if (autoplay) void el.play().catch(() => {});
       return true;
     };
+    fallbackMp4FnRef.current = playDirectMp4;
 
     const loadMedia = async () => {
       if (hlsSrc) {
@@ -157,7 +160,7 @@ export function VideoPlayer({
                   // ignore
                 }
                 hlsInstance = null;
-                if (!triedMp4Fallback && directSrc) {
+                if (!triedMp4Ref.current && directSrc) {
                   playDirectMp4();
                 } else {
                   setMediaFailed(true);
@@ -358,8 +361,14 @@ export function VideoPlayer({
         }}
         onEnded={() => onEnded?.()}
         onError={() => {
-          if (isPeerTube) setMediaFailed(true);
-          else onErrorState?.(true);
+          if (isPeerTube) {
+            if (!triedMp4Ref.current && fallbackMp4FnRef.current?.()) {
+              return;
+            }
+            setMediaFailed(true);
+          } else {
+            onErrorState?.(true);
+          }
         }}
         className="w-full h-full object-contain bg-black"
       />

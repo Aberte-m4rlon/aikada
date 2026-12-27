@@ -345,7 +345,7 @@ export function HomeFeedView({
                   className={
                     video.orientation === 'vertical'
                       ? 'relative w-full h-full sm:w-auto sm:h-[calc(100%-24px)] sm:aspect-[9/16] sm:rounded-2xl overflow-hidden bg-black shadow-2xl'
-                      : 'relative w-full h-full lg:w-[min(920px,calc(100%-150px))] lg:h-auto lg:aspect-video lg:rounded-2xl overflow-hidden bg-black shadow-2xl'
+                      : 'relative w-full h-full flex items-center justify-center lg:w-[min(920px,calc(100%-150px))] lg:h-auto lg:aspect-video lg:rounded-2xl overflow-hidden bg-black shadow-2xl'
                   }
                 >
                   {isActive ? (

@@ -40,8 +40,16 @@ export function DramaDetailsView({
     pushToast,
   } = useApp();
 
+  const fallbackSameCreator = (target: VideoItem) =>
+    relatedFallback.filter(
+      (v) =>
+        v.id !== target.id &&
+        v.provider === target.provider &&
+        v.channelTitle.toLowerCase() === target.channelTitle.toLowerCase()
+    );
+
   const [liveVideo, setLiveVideo] = useState<VideoItem>(video);
-  const [episodes, setEpisodes] = useState<VideoItem[]>([]);
+  const [episodes, setEpisodes] = useState<VideoItem[]>(() => fallbackSameCreator(video));
   const [related, setRelated] = useState<VideoItem[]>(
     relatedFallback.filter((v) => v.id !== video.id).slice(0, 12)
   );
@@ -52,14 +60,23 @@ export function DramaDetailsView({
     setSynopsisExpanded(false);
     setImgFailed(false);
     setLiveVideo(video);
-    setEpisodes([]);
+    setEpisodes(fallbackSameCreator(video));
     setRelated(relatedFallback.filter((v) => v.id !== video.id).slice(0, 12));
 
     const controller = new AbortController();
     getVideoDetail(video.id, video.categorySlug, video.provider, controller.signal)
       .then((res) => {
         if (res.video) setLiveVideo(res.video);
-        setEpisodes(res.episodes || []);
+        if (res.episodes?.length) {
+          setEpisodes((prev) => {
+            const seen = new Set<string>();
+            return [...res.episodes!, ...prev].filter((item) => {
+              if (item.id === video.id || seen.has(item.id)) return false;
+              seen.add(item.id);
+              return true;
+            });
+          });
+        }
         if (res.related?.length) {
           setRelated(res.related.filter((v) => v.id !== video.id));
         }
@@ -107,6 +124,7 @@ export function DramaDetailsView({
 
   const cleanTitle = formatCleanTitle(liveVideo.title);
   const synopsisText = formatCleanSynopsis(liveVideo.description, liveVideo.title);
+  const collapsedSynopsis = synopsisText.replace(/\s*\n+\s*/g, ' ').trim();
   const isLong = synopsisText.length > 140;
   const thumbUrl = liveVideo.thumbnailHigh || liveVideo.thumbnail || '';
   const isVerticalCover = liveVideo.orientation === 'vertical';
@@ -204,11 +222,11 @@ export function DramaDetailsView({
 
             <div>
               <p
-                className={`text-xs sm:text-sm text-zinc-200 leading-relaxed whitespace-pre-line ${
-                  isLong && !synopsisExpanded ? 'line-clamp-3' : ''
+                className={`text-xs sm:text-sm text-zinc-200 leading-relaxed ${
+                  synopsisExpanded || !isLong ? 'whitespace-pre-line' : 'line-clamp-3'
                 }`}
               >
-                {synopsisText}
+                {synopsisExpanded || !isLong ? synopsisText : collapsedSynopsis}
               </p>
               {isLong && (
                 <button

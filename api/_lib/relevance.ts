@@ -35,7 +35,7 @@ const HARD_NEGATIVE_PATTERNS: RegExp[] = [
   /\bsoccer\b/i,
   /\bworkout\b/i,
   /\bfitness routine\b/i,
-  /\bmusic video\b/i,
+  /\bmusic videos?\b/i,
   /\bofficial audio\b/i,
   /\bofficial mv\b/i,
   /\blyric video\b/i,
@@ -118,16 +118,19 @@ const HARD_NEGATIVE_PATTERNS: RegExp[] = [
   /\bcrypto\b/i,
   /\baffiliate\b/i,
   // Gaming, esports, retro games
-  /\b(?:cs2|cs2clips|counter[- ]?strike|linuxgaming|gameplay|commodore\s*64|c64|mafia\s*[23]|gta\s*[v5]?|minecraft|fortnite|valorant|halo\s*\d|super mario|earthbound|twitch|streamer)\b/i,
+  /\b(?:cs2|cs2clips|counter[- ]?strike|linuxgaming|gameplay|commodore\s*64|c64|mafia\s*[23]|gta\s*[v5]?|minecraft|fortnite|valorant|halo\s*\d|super mario|earthbound|twitch|streamer|temple run|gamingzone|gaming zone|car race)\b/i,
   // Music performances, concerts, audio roleplay
   /\b(?:live performance|babymonster|k[- ]?pop|piano concerto|swedish house mafia|asmr|daddiverse|audio roleplay|song cover)\b/i,
   // Tech, business, news, essays, repairs, meta
-  /\b(?:fluorescent tube|led tube|pinball|skyscrapers|curl maintainer|base model|open[- ]?source|propaganda mill|surveillance capitalism|ai hype theater|freedom cities|governance|revenue model|eu parliament|apple lawsuit|tts bot|replicates my voice|demonstration of|biomnigem|how to become|how i made|for \$\d+|commentary|essay|documentary|keynote|interview)\b/i,
+  /\b(?:fluorescent tube|led tube|pinball|skyscrapers|curl maintainer|base model|open[- ]?source|propaganda mill|surveillance capitalism|ai hype theater|freedom cities|governance|revenue model|eu parliament|apple lawsuit|tts bot|replicates my voice|demonstration of|biomnigem|how to become|how i made|for \$\d+|commentary|essay|documentary|keynote|interview|engineering teams?|ai[- ]native|what could ai help us)\b/i,
   // Explicit or crude viral clips
   /(?:^|[\s([\-_/+])(?:18\+|\+18)(?:$|[\s)\]\-_!.,])|\b(?:domme|bdsm|shits?\s+pants|poops?\s+pants)\b/i,
   // Pre-1990 classic/retro films
   /(?:\(|\[|\b)(?:19[0-8]\d)(?:\)|\]|\b)/,
 ];
+
+const DESCRIPTION_NEGATIVE_PATTERNS =
+  /\b(?:central park interview|coding assistant|scientific progress|meet the scientists|temple run\s*\d*|gamingzone|my podcast|in this tutorial|in this interview)\b/i;
 
 // Additional negative terms specifically for stock providers (Pexels / Pixabay)
 const STOCK_DISQUALIFIERS: RegExp[] = [
@@ -465,6 +468,21 @@ export function evaluateVideoRelevance(
         seriesKey,
       };
     }
+  }
+
+  // 2b. Check leading description for interview/essay/gaming leaks
+  const leadingDesc = (candidate.description || '').slice(0, 260);
+  const descMatch = leadingDesc.match(DESCRIPTION_NEGATIVE_PATTERNS);
+  if (descMatch) {
+    return {
+      accepted: false,
+      score: 0,
+      aiVerified: false,
+      aiLabel: 'Excluded',
+      reason: `negative_desc_signal:${descMatch[0].toLowerCase()}`,
+      episodeNumber,
+      seriesKey,
+    };
   }
 
   // Also reject stock-provider videos containing typical stock/background terms

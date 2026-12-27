@@ -526,7 +526,7 @@ export function AdminSettingsView({
               <div className="space-y-1.5 text-xs sm:text-sm text-zinc-300">
                 <p className="font-bold text-white">Strict AI Drama Policy Active</p>
                 <p>
-                  Engine: <strong className="text-[#FF8DA1]">{health?.relevanceEngine || 'strict-ai-drama-v4'}</strong>.
+                  Engine: <strong className="text-[#FF8DA1]">{health?.relevanceEngine || 'strict-ai-drama-v5'}</strong>.
                   Zero upload endpoints exist. Only official API metadata is cached in Supabase, using PeerTube native HLS/embed AI films and Odysee short dramas.
                 </p>
                 <button

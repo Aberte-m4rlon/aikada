@@ -327,8 +327,8 @@ export async function searchPeerTubeCandidates(options: {
       .map((item) => mapPeerTubeItem(item))
       .filter((item): item is RawProviderCandidate => item !== null);
 
-    // Enrich top 3 items with direct HLS/MP4 URLs without slowing down home discovery.
-    const toEnrich = mapped.slice(0, 3);
+    // Enrich top 6 items with direct HLS/MP4 URLs without slowing down home discovery.
+    const toEnrich = mapped.slice(0, 6);
     const enrichedResults = await Promise.allSettled(
       toEnrich.map(async (cand) => {
         const sepIdx = cand.providerId.indexOf(':');
