@@ -217,10 +217,10 @@ export async function discoverUnifiedVideos(
   const wantPexels = filter === 'all' || filter === 'pexels';
   const wantPixabay = filter === 'all' || filter === 'pixabay';
 
-  // Ensure stock-provider query stays simple & literal (no boolean OR quotes)
-  const stockQuery = normalizedQuery
+  // Ensure stock-provider query stays simple & literal (use first OR clause because Pixabay ANDs terms)
+  const primaryClause = normalizedQuery.split(/\s+OR\s+/i)[0] || normalizedQuery;
+  const stockQuery = primaryClause
     .replace(/"/g, '')
-    .replace(/\bOR\b/gi, ' ')
     .replace(/\s+/g, ' ')
     .trim()
     .slice(0, 80);

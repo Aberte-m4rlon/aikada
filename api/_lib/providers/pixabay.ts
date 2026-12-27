@@ -18,6 +18,7 @@ interface PixabayVideoHit {
   type?: string;
   tags?: string;
   duration?: number;
+  picture_id?: string;
   user_id?: number;
   user?: string;
   views?: number;
@@ -67,7 +68,7 @@ function mapPixabayItem(hit: PixabayVideoHit): RawProviderCandidate | null {
     hit.videos?.medium?.thumbnail ||
     hit.videos?.small?.thumbnail ||
     variant.thumbnail ||
-    '';
+    (hit.picture_id ? `https://i.vimeocdn.com/video/${hit.picture_id}_640x360.jpg` : '');
 
   return {
     provider: 'pixabay',
@@ -106,6 +107,24 @@ function mapPixabayItem(hit: PixabayVideoHit): RawProviderCandidate | null {
       providerUrl: 'https://pixabay.com',
     },
   };
+}
+
+export async function fetchPixabayCandidateById(
+  providerId: string
+): Promise<RawProviderCandidate | null> {
+  const apiKey = process.env.PIXABAY_API_KEY?.trim();
+  if (!apiKey || !/^\d+$/.test(providerId)) return null;
+
+  try {
+    const res = await fetch(
+      `https://pixabay.com/api/videos/?key=${encodeURIComponent(apiKey)}&id=${encodeURIComponent(providerId)}`
+    );
+    if (!res.ok) return null;
+    const data = (await res.json()) as { hits?: PixabayVideoHit[] };
+    return data.hits?.[0] ? mapPixabayItem(data.hits[0]) : null;
+  } catch {
+    return null;
+  }
 }
 
 export async function searchPixabayCandidates(options: {

@@ -439,6 +439,17 @@ export function VideoPlayerPage({
           </div>
         </div>
 
+        {video.provider && video.provider !== 'youtube' && (
+          <a
+            href={sourceUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 text-xs text-zinc-400 hover:text-white transition"
+          >
+            {video.attribution?.text || `Video by ${video.channelTitle} on ${video.providerName || video.source}`}
+          </a>
+        )}
+
         {activeList.length > 0 && (
           <div className="space-y-2.5 pt-2">
             <h2 className="font-display font-bold text-sm text-zinc-300">

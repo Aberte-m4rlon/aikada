@@ -1,4 +1,5 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
+import { fetchPixabayCandidateById } from '../_lib/providers/pixabay.js';
 import { fetchYouTubeCandidateById } from '../_lib/providers/youtube.js';
 import {
   candidateToVideoItem,
@@ -57,6 +58,32 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         ...verdict,
         accepted: verifyMode ? verdict.accepted : true,
       });
+    }
+  }
+
+  // Live lookup for Pixabay IDs if not in recent cache (or in verify mode)
+  const isPixabay = providerParam === 'pixabay' || rawId.toLowerCase().startsWith('pixabay:');
+  if (isPixabay && (!video || verifyMode)) {
+    const pixId = rawId.replace(/^pixabay:/i, '').trim();
+    if (/^\d+$/.test(pixId)) {
+      const candidate = await fetchPixabayCandidateById(pixId);
+      if (candidate) {
+        const verdict = evaluateVideoRelevance(candidate, ctx);
+        verification = {
+          accepted: verdict.accepted,
+          score: verdict.score,
+          aiVerified: verdict.aiVerified,
+          aiLabel: verdict.aiLabel,
+          reason: verdict.reason,
+          embeddable: candidate.embeddable,
+          ageRestricted: candidate.ageRestricted,
+          privacyStatus: candidate.privacyStatus,
+        };
+        video = candidateToVideoItem(candidate, ctx, {
+          ...verdict,
+          accepted: verifyMode ? verdict.accepted : true,
+        });
+      }
     }
   }
 
