@@ -16,6 +16,7 @@ interface VideoPlayerProps {
   onEnded?: () => void;
   onNext?: () => void;
   onPlaybackState?: (state: PlaybackStateSnapshot) => void;
+  onErrorState?: (hasError: boolean) => void;
   playerRefOut?: (player: YTPlayerInstance | null) => void;
   htmlVideoRefOut?: (el: HTMLVideoElement | null) => void;
 }
@@ -32,6 +33,7 @@ export function VideoPlayer({
   onEnded,
   onNext,
   onPlaybackState,
+  onErrorState,
   playerRefOut,
   htmlVideoRefOut,
 }: VideoPlayerProps) {
@@ -74,6 +76,7 @@ export function VideoPlayer({
         onEnded={onEnded}
         onNext={onNext}
         onPlaybackState={onPlaybackState}
+        onErrorState={onErrorState}
         playerRefOut={playerRefOut}
       />
     );

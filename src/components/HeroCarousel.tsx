@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Play } from 'lucide-react';
+import { formatCleanTitle } from '../lib/format';
 import type { VideoItem } from '../types';
 
 interface HeroCarouselProps {
@@ -98,7 +99,7 @@ export function HeroCarousel({
           >
             <img
               src={video.thumbnailHigh || video.thumbnail}
-              alt={video.title}
+              alt={formatCleanTitle(video.title)}
               fetchPriority={index === 0 ? 'high' : 'low'}
               loading={index === 0 ? 'eager' : 'lazy'}
               className="absolute inset-0 w-full h-full object-cover object-center"
@@ -117,7 +118,7 @@ export function HeroCarousel({
                 {video.badgeText || video.aiLabel || video.categoryName}
               </span>
               <h2 className="font-display font-extrabold text-lg sm:text-2xl lg:text-3xl text-white leading-tight line-clamp-2 drop-shadow">
-                {video.title}
+                {formatCleanTitle(video.title)}
               </h2>
               <button
                 type="button"

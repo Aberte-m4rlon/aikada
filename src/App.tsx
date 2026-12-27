@@ -289,6 +289,9 @@ export default function App() {
     const combined = [...shorts, ...verticalRest, ...others];
     const seen = new Set<string>();
     return combined.filter((v) => {
+      if (v.embeddable === false || v.ageRestricted || (v.privacyStatus && v.privacyStatus !== 'public')) {
+        return false;
+      }
       if (seen.has(v.id)) return false;
       seen.add(v.id);
       return true;

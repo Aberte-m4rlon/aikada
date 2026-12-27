@@ -36,6 +36,7 @@ interface YouTubePlayerProps {
   onEnded?: () => void;
   onNext?: () => void;
   onPlaybackState?: (state: PlaybackStateSnapshot) => void;
+  onErrorState?: (hasError: boolean) => void;
   playerRefOut?: (player: YTPlayerInstance | null) => void;
 }
 
@@ -67,6 +68,7 @@ export function YouTubePlayer({
   onEnded,
   onNext,
   onPlaybackState,
+  onErrorState,
   playerRefOut,
 }: YouTubePlayerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -75,9 +77,15 @@ export function YouTubePlayer({
   const progressCbRef = useRef(onProgress);
   const endedCbRef = useRef(onEnded);
   const stateCbRef = useRef(onPlaybackState);
+  const errorStateCbRef = useRef(onErrorState);
+  const playerRefOutRef = useRef(playerRefOut);
+  const initialMutedRef = useRef(muted);
+  const hideTimerRef = useRef<number | null>(null);
   progressCbRef.current = onProgress;
   endedCbRef.current = onEnded;
   stateCbRef.current = onPlaybackState;
+  errorStateCbRef.current = onErrorState;
+  playerRefOutRef.current = playerRefOut;
 
   const { yt, failed: apiFailed } = useYouTubeIframeApi();
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -88,6 +96,7 @@ export function YouTubePlayer({
   const [currentTime, setCurrentTime] = useState(startSeconds || 0);
   const [duration, setDuration] = useState(video.durationSeconds || 0);
   const [captionsOn, setCaptionsOn] = useState(false);
+  const [controlsVisible, setControlsVisible] = useState(true);
 
   const preRestrictedReason =
     video.privacyStatus && video.privacyStatus !== 'public'
@@ -97,6 +106,10 @@ export function YouTubePlayer({
         : !video.embeddable
           ? 'The creator has disabled embedded playback for this video.'
           : null;
+
+  useEffect(() => {
+    initialMutedRef.current = muted;
+  }, [video.id]);
 
   useEffect(() => {
     setErrorMsg(null);
@@ -140,13 +153,16 @@ export function YouTubePlayer({
       videoId: video.id,
       playerVars: {
         autoplay: autoplay ? 1 : 0,
-        mute: muted ? 1 : 0,
+        mute: initialMutedRef.current ? 1 : 0,
         playsinline: 1,
         rel: 0,
+        controls: 0,
+        fs: 0,
+        disablekb: 1,
+        iv_load_policy: 3,
+        cc_load_policy: 0,
         modestbranding: 1,
         enablejsapi: 1,
-        controls: showCustomControls ? 0 : 1,
-        cc_load_policy: captionsOn ? 1 : 0,
         start: startSeconds > 5 ? Math.floor(startSeconds) : undefined,
         origin: window.location.origin,
       },
@@ -166,7 +182,7 @@ export function YouTubePlayer({
           } catch {
             // ignore
           }
-          if (muted) {
+          if (initialMutedRef.current) {
             e.target.mute();
             setIsMuted(true);
           } else {
@@ -205,13 +221,13 @@ export function YouTubePlayer({
     });
 
     playerRef.current = player;
-    playerRefOut?.(player);
+    playerRefOutRef.current?.(player);
 
     return () => {
       disposed = true;
       window.clearInterval(uiTimer);
       tick(true);
-      playerRefOut?.(null);
+      playerRefOutRef.current?.(null);
       try {
         player.destroy();
       } catch {
@@ -219,7 +235,7 @@ export function YouTubePlayer({
       }
       playerRef.current = null;
     };
-  }, [yt, video.id, video.title, video.durationSeconds, preRestrictedReason, autoplay, muted, showCustomControls, startSeconds, playerRefOut]);
+  }, [yt, video.id, video.title, video.durationSeconds, preRestrictedReason, autoplay, startSeconds]);
 
   useEffect(() => {
     const p = playerRef.current;
@@ -232,6 +248,41 @@ export function YouTubePlayer({
       setIsMuted(false);
     }
   }, [muted, ready]);
+
+  useEffect(() => {
+    stateCbRef.current?.({
+      ready,
+      playing,
+      currentTime,
+      duration,
+      captionsOn,
+      muted: isMuted,
+    });
+  }, [ready, playing, currentTime, duration, captionsOn, isMuted]);
+
+  const scheduleControlsHide = () => {
+    if (hideTimerRef.current !== null) window.clearTimeout(hideTimerRef.current);
+    setControlsVisible(true);
+    if (playing && !vertical) {
+      hideTimerRef.current = window.setTimeout(() => {
+        setControlsVisible(false);
+      }, 2500);
+    }
+  };
+
+  useEffect(() => {
+    if (hideTimerRef.current !== null) window.clearTimeout(hideTimerRef.current);
+    if (!playing || vertical) {
+      setControlsVisible(true);
+      return;
+    }
+    hideTimerRef.current = window.setTimeout(() => {
+      setControlsVisible(false);
+    }, 2500);
+    return () => {
+      if (hideTimerRef.current !== null) window.clearTimeout(hideTimerRef.current);
+    };
+  }, [playing, vertical]);
 
   const togglePlay = () => {
     const p = playerRef.current;
@@ -321,13 +372,20 @@ export function YouTubePlayer({
   const finalError =
     preRestrictedReason ||
     errorMsg ||
-    (apiFailed ? 'Unable to load the YouTube embedded player right now.' : null);
+    (apiFailed ? 'Unable to load the embedded player right now.' : null);
+
+  useEffect(() => {
+    errorStateCbRef.current?.(Boolean(finalError));
+  }, [finalError]);
 
   const progressPct = duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0;
 
   return (
     <div
       ref={containerRef}
+      onPointerMove={scheduleControlsHide}
+      onPointerDown={scheduleControlsHide}
+      onFocusCapture={scheduleControlsHide}
       className={`relative w-full overflow-hidden bg-black group/player ${
         vertical ? 'h-full' : 'aspect-video rounded-2xl'
       }`}
@@ -344,7 +402,7 @@ export function YouTubePlayer({
               <AlertTriangle className="w-6 h-6" aria-hidden="true" />
             </div>
             <h3 className="font-display font-bold text-base sm:text-lg text-white">
-              Watch directly on YouTube
+              Playback unavailable
             </h3>
             <p className="mt-2 text-xs sm:text-sm text-zinc-300 leading-relaxed">{finalError}</p>
             <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
@@ -382,15 +440,16 @@ export function YouTubePlayer({
                 className="absolute inset-0 w-full h-full object-cover opacity-35"
               />
               <Loader2 className="relative w-9 h-9 text-[#FE2C55] animate-spin" aria-hidden="true" />
-              <span className="relative mt-2 text-xs font-medium text-zinc-300">
-                Loading official YouTube player...
-              </span>
             </div>
           )}
 
           {/* Custom unified controls bar for horizontal player */}
           {ready && showCustomControls && !vertical && (
-            <div className="absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/95 via-black/70 to-transparent px-3.5 pt-8 pb-3 opacity-100 sm:opacity-0 sm:group-hover/player:opacity-100 transition-opacity">
+            <div
+              className={`absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/95 via-black/70 to-transparent px-3.5 pt-8 pb-3 transition-opacity duration-200 ${
+                controlsVisible || !playing ? 'opacity-100' : 'opacity-0 pointer-events-none'
+              }`}
+            >
               <div className="flex items-center gap-2 mb-2">
                 <span className="text-[11px] font-semibold text-zinc-200 tabular-nums w-10">
                   {formatDurationSeconds(currentTime)}

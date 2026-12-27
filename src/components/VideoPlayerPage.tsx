@@ -1,8 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
   Bookmark,
   Captions,
+  Eye,
+  EyeOff,
   Heart,
   ListVideo,
   MessageCircle,
@@ -18,7 +20,7 @@ import {
 import { useApp } from '../context/AppContext';
 import type { YTPlayerInstance } from '../hooks/useYouTubeIframeApi';
 import { getVideoDetail } from '../lib/api';
-import { formatDurationSeconds } from '../lib/format';
+import { formatCleanTitle, formatDurationSeconds } from '../lib/format';
 import type { VideoItem } from '../types';
 import { VideoPlayer } from './VideoPlayer';
 import type { PlaybackStateSnapshot } from './YouTubePlayer';
@@ -58,6 +60,8 @@ export function VideoPlayerPage({
     defaultVertical ? 'vertical' : 'cinema'
   );
   const [muted, setMuted] = useState(false);
+  const [cleanMode, setCleanMode] = useState(false);
+  const [chromeVisible, setChromeVisible] = useState(true);
   const [episodes, setEpisodes] = useState<VideoItem[]>([]);
   const [pb, setPb] = useState<PlaybackStateSnapshot>({
     ready: false,
@@ -71,12 +75,48 @@ export function VideoPlayerPage({
   const stageRef = useRef<HTMLDivElement>(null);
   const ytRef = useRef<YTPlayerInstance | null>(null);
   const htmlRef = useRef<HTMLVideoElement | null>(null);
+  const chromeTimerRef = useRef<number | null>(null);
+
+  const setYtPlayerRef = useCallback((p: YTPlayerInstance | null) => {
+    ytRef.current = p;
+  }, []);
+
+  const setHtmlVideoRef = useCallback((el: HTMLVideoElement | null) => {
+    htmlRef.current = el;
+  }, []);
 
   useEffect(() => {
     const isVert =
       video.orientation === 'vertical' || video.isShort || video.durationSeconds <= 180;
     setLayoutMode(isVert ? 'vertical' : 'cinema');
+    setCleanMode(false);
+    setChromeVisible(true);
   }, [video.id, video.orientation, video.isShort, video.durationSeconds]);
+
+  const wakeChrome = useCallback(() => {
+    if (cleanMode) return;
+    if (chromeTimerRef.current !== null) window.clearTimeout(chromeTimerRef.current);
+    setChromeVisible(true);
+    if (layoutMode === 'vertical' && pb.playing) {
+      chromeTimerRef.current = window.setTimeout(() => {
+        setChromeVisible(false);
+      }, 3000);
+    }
+  }, [cleanMode, layoutMode, pb.playing]);
+
+  useEffect(() => {
+    if (chromeTimerRef.current !== null) window.clearTimeout(chromeTimerRef.current);
+    if (layoutMode !== 'vertical' || !pb.playing || cleanMode) {
+      if (!cleanMode) setChromeVisible(true);
+      return;
+    }
+    chromeTimerRef.current = window.setTimeout(() => {
+      setChromeVisible(false);
+    }, 3000);
+    return () => {
+      if (chromeTimerRef.current !== null) window.clearTimeout(chromeTimerRef.current);
+    };
+  }, [layoutMode, pb.playing, cleanMode]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -110,8 +150,10 @@ export function VideoPlayerPage({
   const saved = isFavorite(video.id);
   const liked = isLiked(video.id);
   const sourceUrl = video.canonicalUrl || video.youtubeUrl;
+  const cleanTitle = formatCleanTitle(video.title);
 
   const togglePlay = () => {
+    wakeChrome();
     if (ytRef.current) {
       try {
         if (pb.playing) ytRef.current.pauseVideo();
@@ -126,6 +168,7 @@ export function VideoPlayerPage({
   };
 
   const handleSeek = (val: number) => {
+    wakeChrome();
     setPb((s) => ({ ...s, currentTime: val }));
     if (ytRef.current) {
       try {
@@ -139,6 +182,7 @@ export function VideoPlayerPage({
   };
 
   const toggleCaptions = () => {
+    wakeChrome();
     const p = ytRef.current;
     if (!p) return;
     const next = !pb.captionsOn;
@@ -156,8 +200,9 @@ export function VideoPlayerPage({
   };
 
   const handleShare = async () => {
+    wakeChrome();
     try {
-      if (navigator.share) await navigator.share({ title: video.title, url: sourceUrl });
+      if (navigator.share) await navigator.share({ title: cleanTitle, url: sourceUrl });
       else {
         await navigator.clipboard.writeText(sourceUrl);
         pushToast('Link copied', 'success');
@@ -168,15 +213,22 @@ export function VideoPlayerPage({
   };
 
   const pct = pb.duration > 0 ? Math.min(100, (pb.currentTime / pb.duration) * 100) : 0;
+  const showVerticalChrome = !cleanMode && (!pb.playing || chromeVisible);
 
   if (layoutMode === 'vertical') {
     return (
       <div
         ref={stageRef}
+        onPointerMove={wakeChrome}
+        onPointerDown={wakeChrome}
         className="fixed inset-0 z-40 bg-black flex items-center justify-center overflow-hidden"
       >
         {/* Minimal Top Bar */}
-        <header className="absolute top-0 inset-x-0 z-30 flex items-center justify-between gap-2 px-3 pt-3 pb-6 pt-safe bg-gradient-to-b from-black/80 to-transparent">
+        <header
+          className={`absolute top-0 inset-x-0 z-30 flex items-center justify-between gap-2 px-3 pt-3 pb-6 pt-safe bg-gradient-to-b from-black/80 to-transparent transition-opacity duration-200 ${
+            showVerticalChrome ? 'opacity-100' : 'opacity-0 pointer-events-none'
+          }`}
+        >
           <div className="flex items-center gap-2 min-w-0">
             <button
               type="button"
@@ -186,8 +238,8 @@ export function VideoPlayerPage({
             >
               <ArrowLeft className="w-5 h-5" />
             </button>
-            <p className="font-display font-bold text-sm text-white truncate max-w-[180px] sm:max-w-sm">
-              EP {video.episodeNumber || currentIdx + 1} · {video.title}
+            <p className="font-display font-bold text-sm text-white truncate max-w-[165px] sm:max-w-sm">
+              EP {video.episodeNumber || currentIdx + 1} · {cleanTitle}
             </p>
           </div>
 
@@ -203,6 +255,15 @@ export function VideoPlayerPage({
             >
               <Captions className="w-3.5 h-3.5" />
               CC
+            </button>
+            <button
+              type="button"
+              onClick={() => setCleanMode(true)}
+              aria-label="Hide controls"
+              title="Hide controls"
+              className="w-8 h-8 rounded-full bg-black/45 hover:bg-white/15 text-white flex items-center justify-center cursor-pointer"
+            >
+              <EyeOff className="w-4 h-4" />
             </button>
             <button
               type="button"
@@ -230,21 +291,23 @@ export function VideoPlayerPage({
               if (preferences.autoplay_next && nextEp) onSelectVideo(nextEp, activeList);
             }}
             onNext={nextEp ? () => onSelectVideo(nextEp, activeList) : undefined}
-            playerRefOut={(p) => {
-              ytRef.current = p;
-            }}
-            htmlVideoRefOut={(el) => {
-              htmlRef.current = el;
-            }}
+            playerRefOut={setYtPlayerRef}
+            htmlVideoRefOut={setHtmlVideoRef}
           />
 
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-[36%] bg-gradient-to-t from-black/90 to-transparent z-10"
+            className={`pointer-events-none absolute inset-x-0 bottom-0 h-[36%] bg-gradient-to-t from-black/90 to-transparent z-10 transition-opacity duration-200 ${
+              showVerticalChrome ? 'opacity-100' : 'opacity-0'
+            }`}
           />
 
           {/* Compact Right Rail */}
-          <div className="absolute right-2.5 bottom-24 z-20 flex flex-col items-center gap-4">
+          <div
+            className={`absolute right-2.5 bottom-24 z-20 flex flex-col items-center gap-4 transition-opacity duration-200 ${
+              showVerticalChrome ? 'opacity-100' : 'opacity-0 pointer-events-none'
+            }`}
+          >
             <button
               type="button"
               onClick={() => void toggleLike(video)}
@@ -291,7 +354,11 @@ export function VideoPlayerPage({
           </div>
 
           {/* Slim Scrubber + 3-Button Row */}
-          <div className="absolute inset-x-0 bottom-0 z-20 px-4 pb-4 pb-safe space-y-2">
+          <div
+            className={`absolute inset-x-0 bottom-0 z-20 px-4 pb-4 pb-safe space-y-2 transition-opacity duration-200 ${
+              showVerticalChrome ? 'opacity-100' : 'opacity-0 pointer-events-none'
+            }`}
+          >
             <div className="flex items-center gap-2">
               <span className="text-[10px] font-semibold text-zinc-200 tabular-nums w-8">
                 {formatDurationSeconds(pb.currentTime)}
@@ -349,6 +416,21 @@ export function VideoPlayerPage({
               </button>
             </div>
           </div>
+
+          {!showVerticalChrome && (
+            <button
+              type="button"
+              onClick={() => {
+                setCleanMode(false);
+                setChromeVisible(true);
+              }}
+              aria-label="Show controls"
+              title="Show controls"
+              className="absolute right-4 bottom-5 pb-safe z-30 w-10 h-10 rounded-full bg-black/45 text-white/75 hover:text-white opacity-45 hover:opacity-100 flex items-center justify-center backdrop-blur-sm transition cursor-pointer"
+            >
+              <Eye className="w-4 h-4" />
+            </button>
+          )}
         </div>
       </div>
     );
@@ -392,18 +474,14 @@ export function VideoPlayerPage({
               if (preferences.autoplay_next && nextEp) onSelectVideo(nextEp, activeList);
             }}
             onNext={nextEp ? () => onSelectVideo(nextEp, activeList) : undefined}
-            playerRefOut={(p) => {
-              ytRef.current = p;
-            }}
-            htmlVideoRefOut={(el) => {
-              htmlRef.current = el;
-            }}
+            playerRefOut={setYtPlayerRef}
+            htmlVideoRefOut={setHtmlVideoRef}
           />
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="font-display font-extrabold text-lg sm:text-xl text-white flex-1 min-w-0">
-            {video.title}
+            {cleanTitle}
           </h1>
           <div className="flex items-center gap-2 shrink-0">
             <button

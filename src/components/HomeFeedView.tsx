@@ -4,6 +4,8 @@ import {
   ChevronDown,
   ChevronRight,
   ChevronUp,
+  Eye,
+  EyeOff,
   Heart,
   ListVideo,
   MessageCircle,
@@ -15,7 +17,7 @@ import {
 } from 'lucide-react';
 import { normalizeCreatorKey, useApp } from '../context/AppContext';
 import { getVideoDetail } from '../lib/api';
-import { formatCompactNumber } from '../lib/format';
+import { formatCleanTitle, formatCompactNumber } from '../lib/format';
 import type { VideoItem } from '../types';
 import { VideoPlayer } from './VideoPlayer';
 
@@ -55,7 +57,11 @@ export function HomeFeedView({
   const [muted, setMuted] = useState(preferences.prefer_shorts_muted);
   const [activeEpisodes, setActiveEpisodes] = useState<VideoItem[]>([]);
   const [heartBurstId, setHeartBurstId] = useState<string | null>(null);
+  const [cleanMode, setCleanMode] = useState(false);
+  const [erroredIds, setErroredIds] = useState<Record<string, boolean>>({});
   const lastTapRef = useRef<number>(0);
+  const autoSkipCountRef = useRef<number>(0);
+  const autoSkipTimerRef = useRef<number | null>(null);
   const trackRef = useRef<HTMLDivElement>(null);
 
   const feedItems = useMemo(() => {
@@ -71,9 +77,16 @@ export function HomeFeedView({
   const activeVideo = feedItems[clampedIndex] ?? null;
 
   useEffect(() => {
+    autoSkipCountRef.current = 0;
     setActiveIndex(0);
     trackRef.current?.scrollTo({ top: 0, behavior: 'auto' });
   }, [feedTab]);
+
+  useEffect(() => {
+    return () => {
+      if (autoSkipTimerRef.current !== null) window.clearTimeout(autoSkipTimerRef.current);
+    };
+  }, []);
 
   useEffect(() => {
     if (!activeVideo) {
@@ -132,7 +145,8 @@ export function HomeFeedView({
   }, [feedItems.length]);
 
   const scrollToSlide = useCallback(
-    (idx: number) => {
+    (idx: number, isAutoSkip = false) => {
+      if (!isAutoSkip) autoSkipCountRef.current = 0;
       const track = trackRef.current;
       if (!track || feedItems.length === 0) return;
       const target = Math.max(0, Math.min(feedItems.length - 1, idx));
@@ -141,6 +155,23 @@ export function HomeFeedView({
       slideEl?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     },
     [feedItems.length]
+  );
+
+  const handleVideoErrorState = useCallback(
+    (videoId: string, idx: number, isActiveSlide: boolean, hasError: boolean) => {
+      setErroredIds((prev) => {
+        if (Boolean(prev[videoId]) === hasError) return prev;
+        return { ...prev, [videoId]: hasError };
+      });
+      if (hasError && isActiveSlide && idx < feedItems.length - 1 && autoSkipCountRef.current < 4) {
+        if (autoSkipTimerRef.current !== null) window.clearTimeout(autoSkipTimerRef.current);
+        autoSkipCountRef.current += 1;
+        autoSkipTimerRef.current = window.setTimeout(() => {
+          scrollToSlide(idx + 1, true);
+        }, 250);
+      }
+    },
+    [feedItems.length, scrollToSlide]
   );
 
   useEffect(() => {
@@ -166,7 +197,7 @@ export function HomeFeedView({
     const url = video.canonicalUrl || video.youtubeUrl;
     try {
       if (navigator.share) {
-        await navigator.share({ title: video.title, url });
+        await navigator.share({ title: formatCleanTitle(video.title), url });
       } else {
         await navigator.clipboard.writeText(url);
         pushToast('Link copied', 'success');
@@ -189,49 +220,51 @@ export function HomeFeedView({
   return (
     <div className="relative w-full h-[calc(100dvh-64px-env(safe-area-inset-bottom,0px))] lg:h-dvh bg-[#000000] overflow-hidden select-none flex items-center justify-center">
       {/* Minimal Floating Top Bar: For You | Following + Search */}
-      <header className="pointer-events-none absolute top-0 inset-x-0 z-30 flex items-center justify-center px-4 pt-3 pb-6 pt-safe bg-gradient-to-b from-black/75 via-black/30 to-transparent">
-        <div
-          role="tablist"
-          aria-label="Home feed"
-          className="pointer-events-auto flex items-center gap-6"
-        >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={feedTab === 'following'}
-            onClick={() => setFeedTab('following')}
-            className={`pb-1.5 text-[15px] font-extrabold tracking-tight transition cursor-pointer ${
-              feedTab === 'following'
-                ? 'pine-tab-active text-white drop-shadow'
-                : 'text-white/60 hover:text-white'
-            }`}
+      {!cleanMode && (
+        <header className="pointer-events-none absolute top-0 inset-x-0 z-30 flex items-center justify-center px-4 pt-3 pb-6 pt-safe bg-gradient-to-b from-black/75 via-black/30 to-transparent">
+          <div
+            role="tablist"
+            aria-label="Home feed"
+            className="pointer-events-auto flex items-center gap-6"
           >
-            Following
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={feedTab === 'foryou'}
-            onClick={() => setFeedTab('foryou')}
-            className={`pb-1.5 text-[15px] font-extrabold tracking-tight transition cursor-pointer ${
-              feedTab === 'foryou'
-                ? 'pine-tab-active text-white drop-shadow'
-                : 'text-white/60 hover:text-white'
-            }`}
-          >
-            For You
-          </button>
-        </div>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={feedTab === 'following'}
+              onClick={() => setFeedTab('following')}
+              className={`pb-1.5 text-[15px] font-extrabold tracking-tight transition cursor-pointer ${
+                feedTab === 'following'
+                  ? 'pine-tab-active text-white drop-shadow'
+                  : 'text-white/60 hover:text-white'
+              }`}
+            >
+              Following
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={feedTab === 'foryou'}
+              onClick={() => setFeedTab('foryou')}
+              className={`pb-1.5 text-[15px] font-extrabold tracking-tight transition cursor-pointer ${
+                feedTab === 'foryou'
+                  ? 'pine-tab-active text-white drop-shadow'
+                  : 'text-white/60 hover:text-white'
+              }`}
+            >
+              For You
+            </button>
+          </div>
 
-        <button
-          type="button"
-          onClick={onOpenDiscover}
-          aria-label="Search dramas"
-          className="pointer-events-auto absolute right-3 sm:right-5 top-3 w-9 h-9 rounded-full bg-black/45 hover:bg-black/70 text-white flex items-center justify-center backdrop-blur-md transition cursor-pointer"
-        >
-          <Search className="w-4 h-4" />
-        </button>
-      </header>
+          <button
+            type="button"
+            onClick={onOpenDiscover}
+            aria-label="Search dramas"
+            className="pointer-events-auto absolute right-3 sm:right-5 top-3 w-9 h-9 rounded-full bg-black/45 hover:bg-black/70 text-white flex items-center justify-center backdrop-blur-md transition cursor-pointer"
+          >
+            <Search className="w-4 h-4" />
+          </button>
+        </header>
+      )}
 
       {loading && videos.length === 0 ? (
         <div className="w-full max-w-[420px] h-full sm:h-[94dvh] sm:rounded-2xl skeleton-pulse" />
@@ -266,6 +299,8 @@ export function HomeFeedView({
           {feedItems.map((video, idx) => {
             const isActive = idx === clampedIndex;
             const isNear = Math.abs(idx - clampedIndex) <= 1;
+            const isErrored = Boolean(erroredIds[video.id]);
+            const showOverlays = !cleanMode && !isErrored;
             const saved = isFavorite(video.id);
             const liked = isLiked(video.id);
             const progress = getProgress(video.id);
@@ -276,12 +311,13 @@ export function HomeFeedView({
                 ? progress.progressSeconds
                 : 0;
             const epText = video.episodeNumber ? `EP ${video.episodeNumber}` : 'EP 1';
+            const cleanTitle = formatCleanTitle(video.title);
 
             return (
               <section
                 key={video.id}
                 data-slide-index={idx}
-                aria-label={video.title}
+                aria-label={cleanTitle}
                 className="pine-feed-slide relative w-full h-full flex items-center justify-center bg-black overflow-hidden"
               >
                 <img
@@ -304,6 +340,7 @@ export function HomeFeedView({
                       vertical
                       showCustomControls={false}
                       onProgress={(sec, dur) => recordProgress(video, sec, dur)}
+                      onErrorState={(hasErr) => handleVideoErrorState(video.id, idx, isActive, hasErr)}
                       onEnded={() => {
                         if (preferences.autoplay_next && idx < feedItems.length - 1) {
                           scrollToSlide(idx + 1);
@@ -315,7 +352,7 @@ export function HomeFeedView({
                     <div className="relative w-full h-full bg-black">
                       <img
                         src={video.thumbnailHigh || video.thumbnail}
-                        alt={video.title}
+                        alt={cleanTitle}
                         className="w-full h-full object-cover opacity-80"
                       />
                       <div className="absolute inset-0 flex items-center justify-center">
@@ -343,121 +380,138 @@ export function HomeFeedView({
                     </div>
                   )}
 
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-x-0 bottom-0 h-[40%] bg-gradient-to-t from-black/90 via-black/35 to-transparent z-10"
-                  />
-
-                  {/* Minimal Right Rail: 5 Compact Icons */}
-                  <div className="absolute right-2.5 bottom-16 z-20 flex flex-col items-center gap-4">
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        void toggleLike(video);
-                      }}
-                      aria-pressed={liked}
-                      aria-label={liked ? 'Unlike' : 'Like'}
-                      className="flex flex-col items-center gap-0.5 text-white cursor-pointer"
-                    >
-                      <Heart
-                        className={`w-7 h-7 drop-shadow transition ${
-                          liked ? 'text-[#FE2C55] fill-current' : 'text-white'
-                        }`}
+                  {showOverlays && (
+                    <>
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-x-0 bottom-0 h-[40%] bg-gradient-to-t from-black/90 via-black/35 to-transparent z-10"
                       />
-                      {video.likeCount !== null && video.likeCount > 0 && (
-                        <span className="text-[10px] font-bold drop-shadow tabular-nums">
-                          {formatCompactNumber(video.likeCount + (liked ? 1 : 0))}
-                        </span>
-                      )}
-                    </button>
 
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        void toggleFavorite(video);
-                      }}
-                      aria-pressed={saved}
-                      aria-label={saved ? 'Remove from watchlist' : 'Save to watchlist'}
-                      className="text-white cursor-pointer"
-                    >
-                      <Bookmark
-                        className={`w-7 h-7 drop-shadow transition ${
-                          saved ? 'text-[#FFB800] fill-current' : 'text-white'
-                        }`}
-                      />
-                    </button>
+                      {/* Minimal Right Rail: Compact Icons + Hide UI */}
+                      <div className="absolute right-2.5 bottom-16 z-20 flex flex-col items-center gap-4">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            void toggleLike(video);
+                          }}
+                          aria-pressed={liked}
+                          aria-label={liked ? 'Unlike' : 'Like'}
+                          className="flex flex-col items-center gap-0.5 text-white cursor-pointer"
+                        >
+                          <Heart
+                            className={`w-7 h-7 drop-shadow transition ${
+                              liked ? 'text-[#FE2C55] fill-current' : 'text-white'
+                            }`}
+                          />
+                          {video.likeCount !== null && video.likeCount > 0 && (
+                            <span className="text-[10px] font-bold drop-shadow tabular-nums">
+                              {formatCompactNumber(video.likeCount + (liked ? 1 : 0))}
+                            </span>
+                          )}
+                        </button>
 
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onOpenComments(video);
-                      }}
-                      aria-label="Comments"
-                      className="text-white cursor-pointer"
-                    >
-                      <MessageCircle className="w-7 h-7 drop-shadow" />
-                    </button>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            void toggleFavorite(video);
+                          }}
+                          aria-pressed={saved}
+                          aria-label={saved ? 'Remove from watchlist' : 'Save to watchlist'}
+                          className="text-white cursor-pointer"
+                        >
+                          <Bookmark
+                            className={`w-7 h-7 drop-shadow transition ${
+                              saved ? 'text-[#FFB800] fill-current' : 'text-white'
+                            }`}
+                          />
+                        </button>
 
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        void handleShare(video);
-                      }}
-                      aria-label="Share"
-                      className="text-white cursor-pointer"
-                    >
-                      <Share2 className="w-6 h-6 drop-shadow" />
-                    </button>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onOpenComments(video);
+                          }}
+                          aria-label="Comments"
+                          className="text-white cursor-pointer"
+                        >
+                          <MessageCircle className="w-7 h-7 drop-shadow" />
+                        </button>
 
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setMuted((prev) => !prev);
-                      }}
-                      aria-pressed={muted}
-                      aria-label={muted ? 'Unmute' : 'Mute'}
-                      className="w-9 h-9 rounded-full bg-black/45 flex items-center justify-center text-white backdrop-blur-sm cursor-pointer"
-                    >
-                      {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
-                    </button>
-                  </div>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            void handleShare(video);
+                          }}
+                          aria-label="Share"
+                          className="text-white cursor-pointer"
+                        >
+                          <Share2 className="w-6 h-6 drop-shadow" />
+                        </button>
 
-                  {/* Minimal Bottom Overlay: Title + Single Episodes Pill */}
-                  <div className="absolute left-3.5 right-14 bottom-5 z-20 space-y-2.5">
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onOpenDetails(video);
-                      }}
-                      className="block text-left cursor-pointer"
-                    >
-                      <h2 className="font-display font-bold text-[15px] text-white leading-snug line-clamp-2 drop-shadow">
-                        {video.title}
-                      </h2>
-                    </button>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setMuted((prev) => !prev);
+                          }}
+                          aria-pressed={muted}
+                          aria-label={muted ? 'Unmute' : 'Mute'}
+                          className="w-9 h-9 rounded-full bg-black/45 flex items-center justify-center text-white backdrop-blur-sm cursor-pointer"
+                        >
+                          {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+                        </button>
 
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onOpenEpisodes(
-                          video,
-                          isActive && activeEpisodes.length > 0 ? activeEpisodes : [video]
-                        );
-                      }}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/15 hover:bg-white/25 backdrop-blur-md text-[11px] font-bold text-white transition cursor-pointer"
-                    >
-                      <ListVideo className="w-3.5 h-3.5 text-[#FE2C55]" />
-                      {epText} · Episodes
-                      <ChevronRight className="w-3 h-3 opacity-80" />
-                    </button>
-                  </div>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setCleanMode(true);
+                          }}
+                          aria-label="Hide controls"
+                          title="Hide controls"
+                          className="w-9 h-9 rounded-full bg-black/45 hover:bg-black/70 flex items-center justify-center text-white/85 hover:text-white backdrop-blur-sm cursor-pointer"
+                        >
+                          <EyeOff className="w-4 h-4" />
+                        </button>
+                      </div>
+
+                      {/* Minimal Bottom Overlay: Clean Title + Single Episodes Pill */}
+                      <div className="absolute left-3.5 right-14 bottom-5 z-20 space-y-2.5">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onOpenDetails(video);
+                          }}
+                          className="block text-left cursor-pointer"
+                        >
+                          <h2 className="font-display font-bold text-[15px] text-white leading-snug line-clamp-2 drop-shadow">
+                            {cleanTitle}
+                          </h2>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onOpenEpisodes(
+                              video,
+                              isActive && activeEpisodes.length > 0 ? activeEpisodes : [video]
+                            );
+                          }}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/15 hover:bg-white/25 backdrop-blur-md text-[11px] font-bold text-white transition cursor-pointer"
+                        >
+                          <ListVideo className="w-3.5 h-3.5 text-[#FE2C55]" />
+                          {epText} · Episodes
+                          <ChevronRight className="w-3 h-3 opacity-80" />
+                        </button>
+                      </div>
+                    </>
+                  )}
                 </div>
               </section>
             );
@@ -465,8 +519,21 @@ export function HomeFeedView({
         </div>
       )}
 
+      {/* Subtle restore icon when Clean View is active */}
+      {cleanMode && feedItems.length > 0 && (
+        <button
+          type="button"
+          onClick={() => setCleanMode(false)}
+          aria-label="Show controls"
+          title="Show controls"
+          className="absolute right-4 bottom-5 z-30 w-10 h-10 rounded-full bg-black/45 text-white/75 hover:text-white opacity-45 hover:opacity-100 flex items-center justify-center backdrop-blur-sm transition cursor-pointer"
+        >
+          <Eye className="w-4 h-4" />
+        </button>
+      )}
+
       {/* Subtle Desktop Up/Down Arrows */}
-      {feedItems.length > 1 && (
+      {!cleanMode && feedItems.length > 1 && (
         <div className="hidden lg:flex flex-col gap-2 absolute right-6 top-1/2 -translate-y-1/2 z-30">
           <button
             type="button"

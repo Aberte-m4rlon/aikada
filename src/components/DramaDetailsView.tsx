@@ -9,7 +9,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { getVideoDetail } from '../lib/api';
-import { formatDurationSeconds } from '../lib/format';
+import { formatCleanSynopsis, formatCleanTitle, formatDurationSeconds } from '../lib/format';
 import type { VideoItem } from '../types';
 import { VideoRow } from './VideoRow';
 
@@ -91,8 +91,8 @@ export function DramaDetailsView({
     }
   };
 
-  const synopsisText =
-    liveVideo.description?.trim() || `${liveVideo.title} — AI short drama on AIKADA.`;
+  const cleanTitle = formatCleanTitle(liveVideo.title);
+  const synopsisText = formatCleanSynopsis(liveVideo.description, liveVideo.title);
   const isLong = synopsisText.length > 140;
 
   return (
@@ -127,14 +127,14 @@ export function DramaDetailsView({
         >
           <img
             src={liveVideo.thumbnailHigh || liveVideo.thumbnail}
-            alt={liveVideo.title}
+            alt={cleanTitle}
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
           />
         </button>
 
         <div className="flex-1 min-w-0 space-y-3 w-full">
           <h1 className="font-display font-extrabold text-xl sm:text-3xl text-white leading-tight">
-            {liveVideo.title}
+            {cleanTitle}
           </h1>
 
           <p className="text-xs sm:text-sm text-zinc-400">
@@ -231,15 +231,17 @@ export function DramaDetailsView({
           })}
         </div>
 
-        <a
-          href={sourceUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center gap-1.5 pt-2 text-[11px] font-medium text-zinc-500 hover:text-zinc-300"
-        >
-          Watch on {providerName}
-          <ExternalLink className="w-3 h-3" />
-        </a>
+        {liveVideo.provider && liveVideo.provider !== 'youtube' && (
+          <a
+            href={sourceUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 pt-2 text-[11px] font-medium text-zinc-500 hover:text-zinc-300"
+          >
+            Watch on {providerName}
+            <ExternalLink className="w-3 h-3" />
+          </a>
+        )}
       </section>
 
       <VideoRow

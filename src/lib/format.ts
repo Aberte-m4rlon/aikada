@@ -107,3 +107,46 @@ export function initClosedByFallback() {
     pressedDialog = null;
   });
 }
+
+export function formatCleanTitle(raw: string): string {
+  const input = (raw || '').trim();
+  if (!input) return '';
+  const cleaned = input
+    .replace(/#\S+/g, '')
+    .replace(/\s+/g, ' ')
+    .replace(/[\s|•\-–—·:]+$/g, '')
+    .replace(/^[\s|•\-–—·:]+/g, '')
+    .trim();
+  return cleaned.length >= 4 ? cleaned : input;
+}
+
+export function formatCleanSynopsis(raw: string | undefined, fallbackTitle: string): string {
+  const fallback = `${formatCleanTitle(fallbackTitle)} — AI short drama on AIKADA.`;
+  if (!raw || !raw.trim()) return fallback;
+
+  const lines = raw.split(/\r?\n/);
+  const kept: string[] = [];
+
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (!trimmed) {
+      if (kept.length > 0 && kept[kept.length - 1] !== '') kept.push('');
+      continue;
+    }
+    if (/https?:\/\//i.test(trimmed)) continue;
+    if (/(?:click the link|download the app|search for dramabox|search title:|watch the full)/i.test(trimmed)) continue;
+    if (/^\d{1,2}:\d{2}(?::\d{2})?\b/.test(trimmed)) continue;
+
+    // Drop pure hashtag lines
+    const withoutTags = trimmed.replace(/#\S+/g, '').replace(/https?:\/\/\S+/g, '').replace(/\s+/g, ' ').trim();
+    if (!withoutTags || withoutTags.length < 3) continue;
+    kept.push(withoutTags);
+  }
+
+  const joined = kept
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+
+  return joined.length >= 12 ? joined : fallback;
+}

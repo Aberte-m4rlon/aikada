@@ -1,3 +1,4 @@
+import { formatCleanTitle } from '../lib/format';
 import type { VideoItem } from '../types';
 
 interface VideoCardProps {
@@ -17,6 +18,7 @@ export function VideoCard({
   rank,
   progressPercent,
 }: VideoCardProps) {
+  const displayTitle = formatCleanTitle(video.title);
   const handleClick = () => {
     if (onOpenDetails) onOpenDetails(video);
     else onPlay(video);
@@ -39,7 +41,7 @@ export function VideoCard({
           <div className="relative aspect-video w-full rounded-xl overflow-hidden bg-[#141419]">
             <img
               src={video.thumbnailHigh || video.thumbnail}
-              alt={video.title}
+              alt={displayTitle}
               loading="lazy"
               className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
             />
@@ -58,7 +60,7 @@ export function VideoCard({
             )}
           </div>
           <h3 className="mt-2 font-display font-bold text-[13px] text-white line-clamp-1 group-hover:text-[#FF8DA1] transition-colors">
-            {video.title}
+            {displayTitle}
           </h3>
         </button>
       </article>
@@ -75,7 +77,7 @@ export function VideoCard({
         <div className="relative aspect-[2/3] w-full rounded-xl overflow-hidden bg-[#141419]">
           <img
             src={video.thumbnailHigh || video.thumbnail}
-            alt={video.title}
+            alt={displayTitle}
             loading="lazy"
             className="w-full h-full object-cover object-center transition-transform duration-500 group-hover:scale-105"
           />
@@ -107,7 +109,7 @@ export function VideoCard({
         </div>
 
         <h3 className="mt-2 font-display font-semibold text-[13px] text-white leading-snug line-clamp-2 group-hover:text-[#FF8DA1] transition-colors">
-          {video.title}
+          {displayTitle}
         </h3>
         <p className="mt-0.5 text-[11px] text-zinc-500 truncate">
           {video.aiLabel || video.categoryName}
