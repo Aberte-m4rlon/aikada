@@ -167,8 +167,9 @@ export function VideoPlayerPage({
   const liked = isLiked(liveVideo.id);
   const sourceUrl = liveVideo.canonicalUrl || liveVideo.youtubeUrl;
   const cleanTitle = formatCleanTitle(liveVideo.title);
-  const isDailymotion = liveVideo.provider === 'dailymotion';
-  const showCustomScrubber = !(isDailymotion && !pb.ready);
+  const isEmbeddedThirdParty =
+    liveVideo.provider === 'dailymotion' || liveVideo.provider === 'odysee';
+  const showCustomScrubber = pb.ready;
   const showCaptionsBtn = liveVideo.provider === 'youtube';
 
   const togglePlay = () => {
@@ -237,7 +238,7 @@ export function VideoPlayerPage({
   };
 
   const pct = pb.duration > 0 ? Math.min(100, (pb.currentTime / pb.duration) * 100) : 0;
-  const showVerticalChrome = !cleanMode && (!pb.playing || chromeVisible || isDailymotion);
+  const showVerticalChrome = !cleanMode && (!pb.playing || chromeVisible || isEmbeddedThirdParty);
 
   if (layoutMode === 'vertical') {
     return (
@@ -322,7 +323,7 @@ export function VideoPlayerPage({
             playerControlOut={setPlayerCtrl}
           />
 
-          {!isDailymotion && (
+          {!isEmbeddedThirdParty && (
             <div
               aria-hidden="true"
               className={`pointer-events-none absolute inset-x-0 bottom-0 h-[36%] bg-gradient-to-t from-black/90 to-transparent z-10 transition-opacity duration-200 ${
@@ -334,7 +335,7 @@ export function VideoPlayerPage({
           {/* Compact Right Rail (kept above Dailymotion's bottom control bar) */}
           <div
             className={`absolute right-2.5 z-20 flex flex-col items-center gap-4 transition-opacity duration-200 ${
-              isDailymotion ? 'bottom-32' : 'bottom-24'
+              isEmbeddedThirdParty ? 'bottom-32' : 'bottom-24'
             } ${showVerticalChrome ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
           >
             <button
@@ -387,7 +388,7 @@ export function VideoPlayerPage({
           {/* Slim Scrubber + 3-Button Row (hidden over Dailymotion iframe fallback controls) */}
           <div
             className={`absolute inset-x-0 z-20 px-4 pb-safe space-y-2 transition-opacity duration-200 ${
-              isDailymotion && !pb.ready ? 'bottom-16 pointer-events-none' : 'bottom-0 pb-4'
+              isEmbeddedThirdParty && !pb.ready ? 'bottom-16 pointer-events-none' : 'bottom-0 pb-4'
             } ${showVerticalChrome ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
           >
             {showCustomScrubber && (

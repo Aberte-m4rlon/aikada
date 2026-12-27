@@ -335,7 +335,11 @@ export function HomeFeedView({
                 />
 
                 <div
-                  onClick={video.provider === 'dailymotion' ? undefined : () => handleDoubleTapLike(video)}
+                  onClick={
+                    video.provider === 'dailymotion' || video.provider === 'odysee'
+                      ? undefined
+                      : () => handleDoubleTapLike(video)
+                  }
                   className="relative w-full h-full sm:w-auto sm:h-[calc(100%-20px)] sm:aspect-[9/16] sm:rounded-2xl overflow-hidden bg-black shadow-2xl"
                 >
                   {isActive ? (
@@ -389,7 +393,7 @@ export function HomeFeedView({
 
                   {showOverlays && (
                     <>
-                      {video.provider !== 'dailymotion' && (
+                      {video.provider !== 'dailymotion' && video.provider !== 'odysee' && (
                         <div
                           aria-hidden="true"
                           className="pointer-events-none absolute inset-x-0 bottom-0 h-[40%] bg-gradient-to-t from-black/90 via-black/35 to-transparent z-10"
@@ -399,7 +403,9 @@ export function HomeFeedView({
                       {/* Minimal Right Rail: Compact Icons + Hide UI */}
                       <div
                         className={`absolute right-2.5 z-20 flex flex-col items-center gap-4 ${
-                          video.provider === 'dailymotion' ? 'bottom-28' : 'bottom-16'
+                          video.provider === 'dailymotion' || video.provider === 'odysee'
+                            ? 'bottom-28'
+                            : 'bottom-16'
                         }`}
                       >
                         <button
@@ -495,7 +501,9 @@ export function HomeFeedView({
                       {/* Minimal Bottom Overlay: Clean Title + Single Episodes Pill */}
                       <div
                         className={`absolute left-3.5 right-14 z-20 space-y-2.5 ${
-                          video.provider === 'dailymotion' ? 'bottom-16' : 'bottom-5'
+                          video.provider === 'dailymotion' || video.provider === 'odysee'
+                            ? 'bottom-16'
+                            : 'bottom-5'
                         }`}
                       >
                         <button

@@ -74,7 +74,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       });
 
       filteredOutTotal += result.totalFilteredOut;
-      for (const p of ['dailymotion', 'peertube', 'pixabay', 'pexels'] as const) {
+      for (const p of ['peertube', 'odysee', 'pixabay', 'dailymotion', 'pexels'] as const) {
         aggStatus[p].returnedCount += result.providerStatus[p].returnedCount;
         aggStatus[p].rejectedCount += result.providerStatus[p].rejectedCount;
         if (result.providerStatus[p].state === 'rate_limited') aggStatus[p].state = 'rate_limited';
@@ -105,7 +105,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       query: shortsCategory.search_query,
       categorySlug: shortsCategory.slug,
       categoryName: shortsCategory.name,
-      orientation: 'vertical',
+      orientation: 'all',
       videoDuration: 'short',
       isShorts: true,
       regionCode: settings.region_code,
@@ -115,11 +115,19 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       forceRefresh,
     });
     filteredOutTotal += shortsResult.totalFilteredOut;
-    for (const p of ['dailymotion', 'peertube', 'pixabay', 'pexels'] as const) {
+    for (const p of ['peertube', 'odysee', 'pixabay', 'dailymotion', 'pexels'] as const) {
       aggStatus[p].returnedCount += shortsResult.providerStatus[p].returnedCount;
       aggStatus[p].rejectedCount += shortsResult.providerStatus[p].rejectedCount;
     }
-    shorts = shortsResult.videos;
+    shorts = [...shortsResult.videos].sort((a, b) => {
+      const va = a.orientation === 'vertical' ? 1 : 0;
+      const vb = b.orientation === 'vertical' ? 1 : 0;
+      if (va !== vb) return vb - va;
+      const aa = a.aiVerified ? 1 : 0;
+      const ab = b.aiVerified ? 1 : 0;
+      if (aa !== ab) return ab - aa;
+      return (b.relevanceScore || 0) - (a.relevanceScore || 0);
+    });
   }
 
   // Enrich episodeCount across merged verified pool
@@ -143,7 +151,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   const trending = trendingSec?.videos?.length
     ? trendingSec.videos.slice(0, 12)
-    : [...enrichedPool].sort((a, b) => (b.viewCount || 0) - (a.viewCount || 0)).slice(0, 12);
+    : [...enrichedPool].sort((a, b) => (b.relevanceScore || 0) - (a.relevanceScore || 0)).slice(0, 12);
 
   const popularThisWeek = [...enrichedPool]
     .sort((a, b) => (b.viewCount || 0) - (a.viewCount || 0))
@@ -227,9 +235,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   const quotaExceeded =
-    aggStatus.dailymotion.state === 'rate_limited' ||
     aggStatus.peertube.state === 'rate_limited' ||
+    aggStatus.odysee.state === 'rate_limited' ||
     aggStatus.pixabay.state === 'rate_limited' ||
+    aggStatus.dailymotion.state === 'rate_limited' ||
     aggStatus.pexels.state === 'rate_limited';
   const anyStale = enrichedSections.some((s) => s.stale);
   const firstNotice = enrichedSections.find((s) => s.notice)?.notice;

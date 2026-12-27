@@ -39,9 +39,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       ? orientationParam
       : 'all';
   const providerFilter: 'all' | VideoProvider =
-    providerParam === 'dailymotion' ||
     providerParam === 'peertube' ||
+    providerParam === 'odysee' ||
     providerParam === 'pixabay' ||
+    providerParam === 'dailymotion' ||
     providerParam === 'pexels'
       ? providerParam
       : 'all';
@@ -62,7 +63,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const effectiveQuery =
     rawQuery ||
     matchedCategory?.search_query ||
-    (isShorts ? 'short drama' : 'AI short drama');
+    (isShorts ? 'AI short drama' : 'AI short film');
 
   const result = await discoverUnifiedVideos({
     cacheKey: `discover:${effectiveCategorySlug}:${providerFilter}:${orientation}:${order}:${videoDuration}:${isShorts ? '1' : '0'}:${settings.region_code}:${encodeURIComponent(effectiveQuery.toLowerCase())}`,
@@ -86,16 +87,18 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   let emptyReason: string | undefined;
   if (result.videos.length === 0) {
-    if (providerFilter === 'pexels' && !result.providerStatus.pexels.configured) {
+    if (providerFilter === 'dailymotion' && !result.providerStatus.dailymotion.configured) {
+      emptyReason = 'Dailymotion embeds require DAILYMOTION_PLAYER_ID from Dailymotion Studio.';
+    } else if (providerFilter === 'pexels' && !result.providerStatus.pexels.configured) {
       emptyReason = 'Pexels API key not configured yet.';
     } else if (providerFilter === 'pixabay' && !result.providerStatus.pixabay.configured) {
       emptyReason = 'Pixabay API key not configured yet.';
     } else if (result.errorCode === 'QUOTA_EXCEEDED') {
       emptyReason = 'Rate limit reached. Try again later.';
     } else if (result.totalFilteredOut > 0) {
-      emptyReason = `No short dramas or AI films matched "${rawQuery || effectiveCategoryName}".`;
+      emptyReason = `No AI short films or dramas matched "${rawQuery || effectiveCategoryName}".`;
     } else {
-      emptyReason = `Try searching "billionaire short drama", "revenge short drama", or "AI short film".`;
+      emptyReason = `Try searching "AI short film", "revenge short film", or "AI horror short film".`;
     }
   }
 

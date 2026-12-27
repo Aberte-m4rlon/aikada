@@ -40,12 +40,13 @@ export function VideoPlayer({
   htmlVideoRefOut,
   playerControlOut,
 }: VideoPlayerProps) {
-  const provider = video.provider || 'dailymotion';
+  const provider = video.provider || 'peertube';
   const htmlVideoRef = useRef<HTMLVideoElement>(null);
   const [pct, setPct] = useState(0);
   const [mediaFailed, setMediaFailed] = useState(false);
 
   const isPeerTube = provider === 'peertube';
+  const isOdysee = provider === 'odysee';
   const hasNativeMedia = Boolean(video.hlsUrl || video.videoUrl);
   const usePeerTubeIframe = isPeerTube && (!hasNativeMedia || mediaFailed);
   const isNativeVideo =
@@ -55,6 +56,20 @@ export function VideoPlayer({
     setMediaFailed(false);
     setPct(0);
   }, [video.id, video.hlsUrl, video.videoUrl]);
+
+  // Emit non-interactive playback state for embedded Odysee / PeerTube iframe players
+  useEffect(() => {
+    if (!isOdysee && !usePeerTubeIframe) return;
+    playerControlOut?.(null);
+    onPlaybackState?.({
+      ready: false,
+      playing: false,
+      currentTime: 0,
+      duration: video.durationSeconds || 0,
+      captionsOn: false,
+      muted,
+    });
+  }, [isOdysee, muted, onPlaybackState, playerControlOut, usePeerTubeIframe, video.durationSeconds, video.id]);
 
   // Attach HLS (via hls.js or native Safari HLS) or progressive MP4 for PeerTube/Pixabay/Pexels
   useEffect(() => {
@@ -113,7 +128,7 @@ export function VideoPlayer({
           if (destroyed) return;
           if (Hls.isSupported()) {
             const hls = new Hls({
-              enableWorker: true,
+              enableWorker: false,
               lowLatencyMode: false,
             });
             hlsInstance = hls;
@@ -178,6 +193,28 @@ export function VideoPlayer({
       htmlVideoRef.current.muted = muted;
     }
   }, [isNativeVideo, muted]);
+
+  if (isOdysee) {
+    const rawEmbed = video.embedUrl || video.playerUrl || '';
+    const sep = rawEmbed.includes('?') ? '&' : '?';
+    const startPart = startSeconds > 3 ? `${sep}t=${Math.floor(startSeconds)}` : '';
+    const odyseeSrc = `${rawEmbed}${startPart}`;
+    return (
+      <div
+        className={`relative w-full overflow-hidden bg-black ${
+          vertical ? 'h-full' : 'aspect-video rounded-2xl'
+        }`}
+      >
+        <iframe
+          src={odyseeSrc}
+          title={video.title}
+          allow="autoplay; fullscreen; picture-in-picture"
+          allowFullScreen
+          className="w-full h-full border-0"
+        />
+      </div>
+    );
+  }
 
   if (provider === 'dailymotion') {
     return (

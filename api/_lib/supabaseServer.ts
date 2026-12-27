@@ -14,9 +14,9 @@ export const FALLBACK_CATEGORIES: CategoryConfig[] = [
   {
     slug: 'trending-dramas',
     name: 'Trending',
-    search_query: 'AI short drama',
+    search_query: 'AI short film',
     icon: 'flame',
-    description: 'Trending global AI short dramas.',
+    description: 'Trending global AI short films and dramas.',
     is_active: true,
     is_shorts: false,
     sort_order: 1,
@@ -26,7 +26,7 @@ export const FALLBACK_CATEGORIES: CategoryConfig[] = [
     name: 'Billionaire',
     search_query: 'billionaire short drama',
     icon: 'sparkles',
-    description: 'Billionaire CEO and contract marriage dramas.',
+    description: 'Billionaire CEO and secret heir dramas.',
     is_active: true,
     is_shorts: false,
     sort_order: 2,
@@ -34,7 +34,7 @@ export const FALLBACK_CATEGORIES: CategoryConfig[] = [
   {
     slug: 'revenge',
     name: 'Revenge',
-    search_query: 'revenge short drama',
+    search_query: 'revenge short film',
     icon: 'swords',
     description: 'Betrayal, karma, and comeback dramas.',
     is_active: true,
@@ -44,7 +44,7 @@ export const FALLBACK_CATEGORIES: CategoryConfig[] = [
   {
     slug: 'romance',
     name: 'Romance',
-    search_query: 'contract marriage short drama',
+    search_query: 'AI romance short film',
     icon: 'heart',
     description: 'Emotional love dramas and mini series.',
     is_active: true,
@@ -54,9 +54,9 @@ export const FALLBACK_CATEGORIES: CategoryConfig[] = [
   {
     slug: 'fantasy',
     name: 'Fantasy',
-    search_query: 'werewolf alpha short drama',
+    search_query: 'AI fantasy short film',
     icon: 'flame',
-    description: 'Werewolf, alpha, and fantasy short dramas.',
+    description: 'Dark fantasy, myth, and supernatural AI short films.',
     is_active: true,
     is_shorts: false,
     sort_order: 5,
@@ -64,9 +64,9 @@ export const FALLBACK_CATEGORIES: CategoryConfig[] = [
   {
     slug: 'mafia',
     name: 'Mafia',
-    search_query: 'mafia boss short drama',
+    search_query: 'mafia drama short film',
     icon: 'swords',
-    description: 'Mafia romance and dangerous love dramas.',
+    description: 'Mafia romance and crime drama short films.',
     is_active: true,
     is_shorts: false,
     sort_order: 6,
@@ -74,7 +74,7 @@ export const FALLBACK_CATEGORIES: CategoryConfig[] = [
   {
     slug: 'mystery',
     name: 'Thriller',
-    search_query: 'thriller short drama',
+    search_query: 'AI thriller short film',
     icon: 'search',
     description: 'Crime thrillers, mysteries, and suspenseful short films.',
     is_active: true,
@@ -94,9 +94,9 @@ export const FALLBACK_CATEGORIES: CategoryConfig[] = [
   {
     slug: 'ai-mini-movies',
     name: 'Movies',
-    search_query: 'AI short film',
+    search_query: 'AI cinematic short film',
     icon: 'film',
-    description: 'AI short films and full-length dramas.',
+    description: 'Cinematic AI short films and full-length dramas.',
     is_active: true,
     is_shorts: false,
     sort_order: 9,
@@ -104,9 +104,9 @@ export const FALLBACK_CATEGORIES: CategoryConfig[] = [
   {
     slug: 'shorts',
     name: 'Shorts',
-    search_query: 'short drama',
+    search_query: 'AI short drama',
     icon: 'zap',
-    description: 'Vertical 9:16 short dramas.',
+    description: 'Short AI dramas and vertical episodes.',
     is_active: true,
     is_shorts: true,
     sort_order: 10,
@@ -275,7 +275,7 @@ export async function writeSupabaseCache(
 
 export async function readRecentCachedVideos(limit = 40): Promise<VideoItem[]> {
   const rows = await supabaseRest<Array<{ payload: VideoItem[] }>>(
-    '/rest/v1/youtube_cache?cache_key=like.v4:*&order=fetched_at.desc&select=payload&limit=12'
+    '/rest/v1/youtube_cache?cache_key=like.v5:*&order=fetched_at.desc&select=payload&limit=12'
   );
   if (!rows) return [];
   const seen = new Set<string>();

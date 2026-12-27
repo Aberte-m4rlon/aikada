@@ -1,5 +1,5 @@
-const SHELL_CACHE = 'aikada-shell-v2';
-const META_CACHE = 'aikada-meta-v2';
+const SHELL_CACHE = 'aikada-shell-v3';
+const META_CACHE = 'aikada-meta-v3';
 
 const APP_SHELL_URLS = [
   '/',
@@ -15,6 +15,8 @@ const APP_SHELL_URLS = [
 
 // Never intercept external video/media playback or API domains
 const EXCLUDED_HOSTS = [
+  'odysee.com',
+  'odycdn.com',
   'dailymotion.com',
   'dmcdn.net',
   'sepiasearch.org',

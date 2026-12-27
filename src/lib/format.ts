@@ -84,7 +84,7 @@ export function extractYouTubeVideoId(input: string): string | null {
 
 export function extractVideoLookupTarget(
   input: string
-): { id: string; provider?: 'dailymotion' | 'peertube' | 'pixabay' | 'youtube' } | null {
+): { id: string; provider?: 'peertube' | 'odysee' | 'dailymotion' | 'pixabay' | 'youtube' } | null {
   const trimmed = input.trim();
   if (!trimmed) return null;
 
@@ -94,6 +94,9 @@ export function extractVideoLookupTarget(
   if (/^peertube:[^:\s]+:[0-9a-f-]{8,64}$/i.test(trimmed)) {
     return { id: trimmed, provider: 'peertube' };
   }
+  if (/^odysee:[0-9a-f]{40}$/i.test(trimmed)) {
+    return { id: trimmed.toLowerCase(), provider: 'odysee' };
+  }
   if (/^pixabay:\d+$/i.test(trimmed)) {
     return { id: trimmed.toLowerCase(), provider: 'pixabay' };
   }
@@ -101,6 +104,12 @@ export function extractVideoLookupTarget(
   try {
     const url = new URL(trimmed);
     const host = url.hostname.toLowerCase();
+    if (host.includes('odysee.com')) {
+      const embedMatch = url.pathname.match(/\/\$\/embed\/[^/]+\/([0-9a-f]{40})/i);
+      if (embedMatch) return { id: `odysee:${embedMatch[1].toLowerCase()}`, provider: 'odysee' };
+      const claimMatch = url.pathname.match(/([0-9a-f]{40})/i);
+      if (claimMatch) return { id: `odysee:${claimMatch[1].toLowerCase()}`, provider: 'odysee' };
+    }
     if (host.includes('dailymotion.com')) {
       const m = url.pathname.match(/\/video\/([a-z0-9]{5,12})/i);
       if (m) return { id: `dailymotion:${m[1]}`, provider: 'dailymotion' };

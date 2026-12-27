@@ -54,18 +54,24 @@ declare global {
   }
 }
 
-let dmSdkPromise: Promise<DailymotionGlobal | null> | null = null;
+const dmSdkPromises = new Map<string, Promise<DailymotionGlobal | null>>();
 
-function loadDailymotionSdk(): Promise<DailymotionGlobal | null> {
+function extractPlayerId(embedUrl?: string | null): string | null {
+  if (!embedUrl) return null;
+  const m = embedUrl.match(/\/player\/([a-z0-9_-]+)\.html/i);
+  return m ? m[1] : null;
+}
+
+function loadDailymotionSdk(playerId: string): Promise<DailymotionGlobal | null> {
   if (typeof window === 'undefined') return Promise.resolve(null);
   if (window.dailymotion) return Promise.resolve(window.dailymotion);
-  if (dmSdkPromise) return dmSdkPromise;
+  const existingPromise = dmSdkPromises.get(playerId);
+  if (existingPromise) return existingPromise;
 
-  dmSdkPromise = new Promise((resolve) => {
+  const src = `https://geo.dailymotion.com/libs/player/${encodeURIComponent(playerId)}.js`;
+  const promise = new Promise<DailymotionGlobal | null>((resolve) => {
     const timeout = window.setTimeout(() => resolve(window.dailymotion || null), 4500);
-    const existing = document.querySelector<HTMLScriptElement>(
-      'script[src="https://geo.dailymotion.com/libs/player.js"]'
-    );
+    const existing = document.querySelector<HTMLScriptElement>(`script[src="${src}"]`);
     if (existing) {
       existing.addEventListener('load', () => {
         window.clearTimeout(timeout);
@@ -79,7 +85,7 @@ function loadDailymotionSdk(): Promise<DailymotionGlobal | null> {
     }
 
     const script = document.createElement('script');
-    script.src = 'https://geo.dailymotion.com/libs/player.js';
+    script.src = src;
     script.async = true;
     script.onload = () => {
       window.clearTimeout(timeout);
@@ -92,7 +98,8 @@ function loadDailymotionSdk(): Promise<DailymotionGlobal | null> {
     document.head.appendChild(script);
   });
 
-  return dmSdkPromise;
+  dmSdkPromises.set(playerId, promise);
+  return promise;
 }
 
 interface DailymotionPlayerProps {
@@ -143,10 +150,26 @@ export function DailymotionPlayer({
   onErrorStateRef.current = onErrorState;
   playerControlOutRef.current = playerControlOut;
 
+  const playerId = extractPlayerId(video.embedUrl || video.playerUrl);
+
   useEffect(() => {
     setUseIframeFallback(false);
-    setHasError(false);
+    setHasError(!playerId);
     lastProgressSentRef.current = 0;
+
+    if (!playerId) {
+      onErrorStateRef.current?.(true);
+      onPlaybackStateRef.current?.({
+        ready: false,
+        playing: false,
+        currentTime: 0,
+        duration: video.durationSeconds || 0,
+        captionsOn: false,
+        muted: mutedRef.current,
+      });
+      playerControlOutRef.current?.(null);
+      return;
+    }
 
     let cancelled = false;
     let readyTimeout: number | null = null;
@@ -164,7 +187,7 @@ export function DailymotionPlayer({
       playerControlOutRef.current?.(null);
     };
 
-    loadDailymotionSdk().then((dm) => {
+    loadDailymotionSdk(playerId).then((dm) => {
       if (cancelled) return;
       if (!dm || !document.getElementById(containerId)) {
         setUseIframeFallback(true);
@@ -312,7 +335,7 @@ export function DailymotionPlayer({
         playerRef.current = null;
       }
     };
-  }, [autoplay, containerId, startSeconds, video.durationSeconds, videoId]);
+  }, [autoplay, containerId, playerId, startSeconds, video.durationSeconds, videoId]);
 
   useEffect(() => {
     if (!playerRef.current) return;
@@ -326,7 +349,7 @@ export function DailymotionPlayer({
   const canonicalUrl =
     video.canonicalUrl || `https://www.dailymotion.com/video/${encodeURIComponent(videoId)}`;
 
-  if (hasError) {
+  if (hasError || !playerId) {
     return (
       <div
         key="dm-error"
@@ -335,7 +358,9 @@ export function DailymotionPlayer({
         }`}
       >
         <AlertTriangle className="w-8 h-8 text-amber-400" />
-        <p className="font-display font-bold text-sm text-white">Playback unavailable</p>
+        <p className="font-display font-bold text-sm text-white">
+          {!playerId ? 'Dailymotion Player ID required' : 'Playback unavailable'}
+        </p>
         <a
           href={canonicalUrl}
           target="_blank"
@@ -350,7 +375,7 @@ export function DailymotionPlayer({
 
   if (useIframeFallback) {
     const startParam = startSeconds > 3 ? `&startTime=${Math.floor(startSeconds)}` : '';
-    const iframeSrc = `https://geo.dailymotion.com/player.html?video=${encodeURIComponent(videoId)}${startParam}`;
+    const iframeSrc = `https://geo.dailymotion.com/player/${encodeURIComponent(playerId)}.html?video=${encodeURIComponent(videoId)}${startParam}`;
     return (
       <div
         key="dm-iframe"

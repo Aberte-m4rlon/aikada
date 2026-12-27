@@ -512,9 +512,10 @@ export function AdminSettingsView({
                 <Activity className="w-4 h-4 text-[#FE2C55]" /> Provider Status
               </h2>
               <div className="space-y-2 text-xs sm:text-sm">
-                <StatusRow label="Dailymotion API" ok={Boolean(health?.providers?.dailymotion)} okText="Active" offText="Offline" />
                 <StatusRow label="PeerTube Federation" ok={Boolean(health?.providers?.peertube)} okText="Active" offText="Offline" />
+                <StatusRow label="Odysee Video API" ok={Boolean(health?.providers?.odysee)} okText="Active" offText="Offline" />
                 <StatusRow label="Pixabay Video API" ok={Boolean(health?.providers?.pixabay)} okText="Active" offText="Key Needed" />
+                <StatusRow label="Dailymotion Embeds" ok={Boolean(health?.providers?.dailymotion)} okText="Active" offText="Player ID Needed" />
                 <StatusRow label="Pexels Video API" ok={Boolean(health?.providers?.pexels)} okText="Active" offText="Key Needed" />
                 <StatusRow label="Supabase Database" ok={Boolean(health?.supabaseConfigured)} okText="Connected" offText="Missing" />
               </div>
@@ -525,8 +526,8 @@ export function AdminSettingsView({
               <div className="space-y-1.5 text-xs sm:text-sm text-zinc-300">
                 <p className="font-bold text-white">Strict AI Drama Policy Active</p>
                 <p>
-                  Engine: <strong className="text-[#FF8DA1]">{health?.relevanceEngine || 'strict-ai-drama-v3'}</strong>.
-                  Zero upload endpoints exist. Only official API metadata is cached in Supabase, using Dailymotion short dramas and native PeerTube AI film streams.
+                  Engine: <strong className="text-[#FF8DA1]">{health?.relevanceEngine || 'strict-ai-drama-v4'}</strong>.
+                  Zero upload endpoints exist. Only official API metadata is cached in Supabase, using PeerTube native HLS/embed AI films and Odysee short dramas.
                 </p>
                 <button
                   type="button"
@@ -624,7 +625,7 @@ export function AdminSettingsView({
                   type="text"
                   value={featInput}
                   onChange={(e) => setFeatInput(e.target.value)}
-                  placeholder="Paste Dailymotion URL/ID, peertube:host:uuid, or pixabay:id"
+                  placeholder="Paste PeerTube URL/ID, Odysee URL/ID, or pixabay:id"
                   className="sm:col-span-6 h-10 px-3.5 rounded-xl bg-[#1D1D24] border border-white/10 text-xs sm:text-sm text-white"
                 />
                 <input
@@ -644,7 +645,7 @@ export function AdminSettingsView({
                 </button>
               </div>
               <p className="text-[11px] text-zinc-400">
-                Verifies live metadata via Dailymotion, PeerTube, or Pixabay APIs before pinning. Never uploads or copies video files.
+                Verifies live metadata via PeerTube, Odysee, Dailymotion, or Pixabay APIs before pinning. Never uploads or copies video files.
               </p>
             </div>
           )}
@@ -865,14 +866,14 @@ export function AdminSettingsView({
               <ShieldCheck className="w-5 h-5 text-[#FE2C55]" /> Live AI Drama Relevance Verification
             </h2>
             <p className="text-xs text-zinc-400">
-              Audit any Dailymotion, PeerTube, or Pixabay video URL/ID directly against the server relevance engine and embed/privacy checks.
+              Audit any PeerTube, Odysee, Dailymotion, or Pixabay video URL/ID directly against the server relevance engine and embed/privacy checks.
             </p>
             <div className="flex flex-col sm:flex-row gap-2.5">
               <input
                 type="text"
                 value={verifyInput}
                 onChange={(e) => setVerifyInput(e.target.value)}
-                placeholder="Paste Dailymotion URL/ID, peertube:host:uuid, or pixabay:id"
+                placeholder="Paste PeerTube URL/ID, Odysee URL/ID, or pixabay:id"
                 className="flex-1 h-10 px-3.5 rounded-xl bg-[#1D1D24] border border-white/10 text-xs sm:text-sm text-white"
               />
               <button
@@ -1092,9 +1093,10 @@ export function AdminSettingsView({
               <h2 className="flex items-center gap-2 font-display font-bold text-base text-white">
                 <Activity className="w-4 h-4 text-[#FE2C55]" /> Multi-Provider API Status
               </h2>
-              <StatusRow label="Dailymotion API" ok={Boolean(health?.providers?.dailymotion)} okText="Active" offText="Offline" />
               <StatusRow label="PeerTube Federation" ok={Boolean(health?.providers?.peertube)} okText="Active" offText="Offline" />
+              <StatusRow label="Odysee Video API" ok={Boolean(health?.providers?.odysee)} okText="Active" offText="Offline" />
               <StatusRow label="Pixabay Video API" ok={Boolean(health?.providers?.pixabay)} okText="Active" offText="Add PIXABAY_API_KEY" />
+              <StatusRow label="Dailymotion Embeds" ok={Boolean(health?.providers?.dailymotion)} okText="Active" offText="Add DAILYMOTION_PLAYER_ID" />
               <StatusRow label="Pexels Video API" ok={Boolean(health?.providers?.pexels)} okText="Active" offText="Add PEXELS_API_KEY" />
               <StatusRow label="Supabase Connection" ok={Boolean(health?.supabaseConfigured)} okText="Connected" offText="Missing" />
             </div>

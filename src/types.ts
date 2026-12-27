@@ -1,5 +1,5 @@
-export type VideoProvider = 'dailymotion' | 'peertube' | 'pixabay' | 'pexels' | 'youtube';
-export type VideoProviderName = 'Dailymotion' | 'PeerTube' | 'Pixabay' | 'Pexels' | 'YouTube';
+export type VideoProvider = 'peertube' | 'odysee' | 'dailymotion' | 'pixabay' | 'pexels' | 'youtube';
+export type VideoProviderName = 'PeerTube' | 'Odysee' | 'Dailymotion' | 'Pixabay' | 'Pexels' | 'YouTube';
 export type VideoOrientation = 'vertical' | 'horizontal' | 'square';
 
 export interface VideoAttribution {
@@ -66,9 +66,10 @@ export interface ProviderStatusEntry {
 }
 
 export interface ProviderStatusMap {
-  dailymotion: ProviderStatusEntry;
   peertube: ProviderStatusEntry;
+  odysee: ProviderStatusEntry;
   pixabay: ProviderStatusEntry;
+  dailymotion: ProviderStatusEntry;
   pexels: ProviderStatusEntry;
 }
 
@@ -183,9 +184,10 @@ export interface HealthResponse {
   supabaseConfigured: boolean;
   relevanceEngine?: string;
   providers?: {
-    dailymotion: boolean;
     peertube: boolean;
+    odysee: boolean;
     pixabay: boolean;
+    dailymotion: boolean;
     pexels: boolean;
   };
   timestamp: string;

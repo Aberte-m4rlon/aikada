@@ -7,9 +7,13 @@ import {
   type ProviderFetchResult,
 } from './common.js';
 
+function getDailymotionPlayerId(): string {
+  return (process.env.DAILYMOTION_PLAYER_ID || '').trim();
+}
+
 export function isDailymotionConfigured(): boolean {
-  // Dailymotion public Data API requires no API key for public read access.
-  return true;
+  // Dailymotion blocks generic player.html embeds (403 Forbidden) without a Studio Player ID.
+  return getDailymotionPlayerId().length > 0;
 }
 
 const DAILYMOTION_FIELDS = [
@@ -73,8 +77,10 @@ function mapDailymotionItem(raw: DailymotionVideoRaw): RawProviderCandidate | nu
   const ownerName = (raw['owner.screenname'] || 'Dailymotion Creator').trim();
   const ownerUrl = raw['owner.url'] || 'https://www.dailymotion.com';
   const thumbnail = raw.thumbnail_720_url || raw.thumbnail_url || '';
-  const embedUrl =
-    raw.embed_url || `https://geo.dailymotion.com/player.html?video=${encodeURIComponent(raw.id)}`;
+  const playerId = getDailymotionPlayerId();
+  const embedUrl = playerId
+    ? `https://geo.dailymotion.com/player/${encodeURIComponent(playerId)}.html?video=${encodeURIComponent(raw.id)}`
+    : raw.embed_url || `https://geo.dailymotion.com/player.html?video=${encodeURIComponent(raw.id)}`;
   const canonicalUrl = raw.url || `https://www.dailymotion.com/video/${encodeURIComponent(raw.id)}`;
   const publishedAt =
     typeof raw.created_time === 'number' && raw.created_time > 0
@@ -136,6 +142,14 @@ export async function searchDailymotionCandidates(options: {
   isShorts?: boolean;
   language?: string;
 }): Promise<ProviderFetchResult> {
+  if (!isDailymotionConfigured()) {
+    return {
+      state: 'unconfigured',
+      items: [],
+      hasMore: false,
+      message: 'Add DAILYMOTION_PLAYER_ID from Dailymotion Studio in Vercel to enable embeds.',
+    };
+  }
   const search = sanitizeProviderQuery(options.query, 100);
   if (!search) {
     return { state: 'ok', items: [], hasMore: false };

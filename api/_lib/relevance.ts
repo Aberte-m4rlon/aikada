@@ -98,6 +98,21 @@ const HARD_NEGATIVE_PATTERNS: RegExp[] = [
   /\btype beat\b/i,
   /\bconf[eé]rence\b/i,
   /\bcharlie chaplin\b/i,
+  /\bmichael jackson\b/i,
+  /\bmanchester united\b/i,
+  /\btrump\b/i,
+  /\bepstein\b/i,
+  /\bmaga\b/i,
+  /\bdiddy\b/i,
+  /\bbitcoin\b/i,
+  /\bbook trailer\b/i,
+  /\bcrime patrol\b/i,
+  /\bpublic domain\b/i,
+  /\bhonest review\b/i,
+  /\bmovie review\b/i,
+  /\breview\s*[-–—:]/i,
+  /^live:/i,
+  /\bproject update\b/i,
   /\b(?:19[0-6]\d)\b/,
   /\bai news\b/i,
   /\bcrypto\b/i,
@@ -199,7 +214,11 @@ const AI_EVIDENCE_PATTERNS: RegExp[] = [
   /\bcinedream\b/i,
   /\byoyo ai\b/i,
   /\b(?:made|created|generated)\s+(?:with|using|by)\s+ai\b/i,
-  /\b(?:sora|kling|runway|hailuo|veo\s?2?|veo\s?3|luma dream|minimax|pika)\b/i,
+  /\b(?:sora\s*\d*|kling\s*\d*|runway\s*gen|runway|hailuo|veo\s*\d*|luma\s*dream|luma|minimax|pika|seedance|midjourney|wan\s*2)\b/i,
+  /\bai[- ]assisted\b/i,
+  /\bai cinematic\b/i,
+  /\bai studio\b/i,
+  /\bai video\b/i,
   /#ai\b/i,
   /#ai(?:drama|story|stories|movie|film|films|short|shorts|horror|romance|revenge|tagalog|pinoy|animateddrama)\b/i,
   /#animateddrama\b/i,
@@ -524,8 +543,12 @@ export function evaluateVideoRelevance(
 
   const allowRobloxStory =
     explicitRegionalQuery && isRobloxMatch && hasStoryDrama && hasTagalogPinoy;
-  const allowDailymotionShortDrama =
-    candidate.provider === 'dailymotion' && hasStoryDrama && hasPineDramaSignal;
+  const allowShortDrama =
+    (candidate.provider === 'dailymotion' ||
+      candidate.provider === 'peertube' ||
+      candidate.provider === 'odysee') &&
+    hasStoryDrama &&
+    hasPineDramaSignal;
 
   if (!hasStoryDrama) {
     return {
@@ -539,8 +562,8 @@ export function evaluateVideoRelevance(
     };
   }
 
-  // PeerTube strictly requires AI evidence + story/drama; Dailymotion also allows authentic PineDrama vertical short dramas (with aiVerified kept strictly false unless AI evidence exists).
-  if (!hasAiEvidence && !allowRobloxStory && !allowDailymotionShortDrama) {
+  // Pixabay/Pexels strictly require AI evidence; PeerTube/Odysee/Dailymotion also allow genuine short dramas/short films (keeping aiVerified strictly false unless AI evidence exists).
+  if (!hasAiEvidence && !allowRobloxStory && !allowShortDrama) {
     return {
       accepted: false,
       score: 15,
@@ -564,9 +587,14 @@ export function evaluateVideoRelevance(
   }
 
   if (hasAiEvidence) score += 26;
-  else if (allowDailymotionShortDrama) score += 24;
+  else if (allowShortDrama) score += 24;
   if (hasStoryDrama) score += 22;
-  if (candidate.provider === 'dailymotion' && candidate.orientation === 'vertical') score += 8;
+  if (
+    (candidate.provider === 'dailymotion' || candidate.provider === 'odysee') &&
+    candidate.orientation === 'vertical'
+  ) {
+    score += 8;
+  }
   if (episodeNumber !== null) score += 8;
   if (/\b(?:ai drama|ai stories|ai story|ai movies?|ai cinema|ai short films|hero ai|secretdrama ai)\b/i.test(channelText)) {
     score += 14;
